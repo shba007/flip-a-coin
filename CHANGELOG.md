@@ -1,6 +1,19 @@
 # Changelog
 
 
+## v0.2.1
+
+
+### 🏡 Chore
+
+- Update README and icons for Godot 4.8 compatibility ([9eaf534](https://github.com/shba007/flip-a-coin/commit/9eaf534))
+- Apply code fixes [skip ci] ([b45b9d4](https://github.com/shba007/flip-a-coin/commit/b45b9d4))
+
+### ❤️ Contributors
+
+- Shba007 ([@shba007](https://github.com/shba007))
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.0.11
 
 [compare changes](https://github.com/shba007/flip-a-coin/compare/v0.0.10...v0.0.11)
