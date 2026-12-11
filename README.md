@@ -8,6 +8,12 @@
   <strong>A minimalist 3D sterling-silver coin toss experience for Web, Desktop, and Mobile — built in pure Godot 4.</strong>
 </p>
 
+<p align="center">
+  <video src="./public/preview.mp4" poster="./public/preview.png" controls="controls" muted="muted" autoplay="autoplay" loop="loop" width="100%"></video>
+</p>
+
+![Flip a Coin Preview](./public/preview.png)
+
 ---
 
 ### Features
