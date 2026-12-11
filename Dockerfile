@@ -1,4 +1,11 @@
-FROM barichello/godot-ci:latest AS builder
+FROM debian:bookworm-slim AS builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    libfontconfig1 \
+    unzip \
+    && rm -rf /var/lib/apt/lists/*
 
 ARG GODOT_TAG=4.8-stable
 RUN curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip" -o /tmp/godot.zip \
@@ -8,7 +15,7 @@ RUN curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_T
     && rm -f /tmp/godot.zip \
     && curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz" -o /tmp/templates.tpz \
     && mkdir -p /root/.local/share/godot/export_templates/4.8.stable \
-    && unzip -o /tmp/templates.tpz -d /tmp/tpl \
+    && unzip -o /tmp/templates.tpz 'templates/web_*' -d /tmp/tpl \
     && mv /tmp/tpl/templates/* /root/.local/share/godot/export_templates/4.8.stable/ \
     && rm -rf /tmp/templates.tpz /tmp/tpl
 
