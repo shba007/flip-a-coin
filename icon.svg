@@ -1,37 +1,21 @@
 <svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="50%" r="60%">
-      <stop offset="0%" stop-color="#1A1E26"/>
-      <stop offset="100%" stop-color="#050608"/>
-    </radialGradient>
-    <linearGradient id="silverRim" x1="18" y1="18" x2="110" y2="110" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F2F6FC"/>
-      <stop offset="45%" stop-color="#A8B3C2"/>
-      <stop offset="75%" stop-color="#6A7382"/>
-      <stop offset="100%" stop-color="#DCE4F0"/>
+    <linearGradient id="silver" x1="28" y1="22" x2="100" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F5FA"/>
+      <stop offset="55%" stop-color="#B0BAC8"/>
+      <stop offset="100%" stop-color="#6F7987"/>
     </linearGradient>
-    <radialGradient id="silverFace" cx="38%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#CFD7E3"/>
-      <stop offset="55%" stop-color="#7F8A99"/>
-      <stop offset="100%" stop-color="#4B5360"/>
-    </radialGradient>
   </defs>
 
-  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <rect width="128" height="128" rx="28" fill="#0B0D11"/>
 
-  <!-- Outer milled rim -->
-  <circle cx="64" cy="64" r="44" fill="url(#silverRim)"/>
-  <!-- Recessed satin silver face -->
-  <circle cx="64" cy="64" r="38" fill="url(#silverFace)" stroke="#DCE4F0" stroke-width="1.2" stroke-opacity="0.7"/>
-  <!-- Concentric machined rings -->
-  <circle cx="64" cy="64" r="33" stroke="#E8EFF8" stroke-width="1.2" stroke-opacity="0.55" stroke-dasharray="2.5 3.2"/>
-  <circle cx="64" cy="64" r="28" stroke="#E8EFF8" stroke-width="1.1" stroke-opacity="0.5"/>
-  <circle cx="64" cy="64" r="22" stroke="#E8EFF8" stroke-width="0.9" stroke-opacity="0.35"/>
+  <!-- Simple silver coin -->
+  <circle cx="64" cy="64" r="40" fill="url(#silver)"/>
+  <circle cx="64" cy="64" r="32" fill="#171B22" fill-opacity="0.35" stroke="#EEF3F9" stroke-width="2" stroke-opacity="0.65"/>
 
-  <!-- Geometric V-Crest emblem -->
-  <path d="M51 54L64 78L77 54" stroke="#F0F5FC" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M64 47L68.5 52.5L64 58L59.5 52.5Z" fill="#F0F5FC"/>
+  <!-- Minimal center V mark -->
+  <path d="M53 56L64 76L75 56" stroke="#F4F7FB" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <!-- 4-point star rim glint -->
-  <path d="M96 76L98.8 89.2L112 92L98.8 94.8L96 108L93.2 94.8L80 92L93.2 89.2Z" fill="#FFFFFF"/>
+  <!-- Single crisp 4-point glint -->
+  <path d="M97 79L99.2 88.8L109 91L99.2 93.2L97 103L94.8 93.2L85 91L94.8 88.8Z" fill="#FFFFFF"/>
 </svg>

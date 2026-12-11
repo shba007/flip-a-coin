@@ -5,14 +5,12 @@
 <h1 align="center">Flip a Coin</h1>
 
 <p align="center">
-  <strong>A minimalist 3D sterling-silver coin toss experience for Web, Desktop, and Mobile — built in pure Godot 4.</strong>
+  <strong>A minimalist 3D sterling-silver coin toss experience for Web, Desktop, and Mobile — built in pure Godot 4.8.</strong>
 </p>
 
 <p align="center">
   <video src="./public/preview.mp4" poster="./public/preview.png" controls="controls" muted="muted" autoplay="autoplay" loop="loop" width="100%"></video>
 </p>
-
-![Flip a Coin Preview](./public/preview.png)
 
 ---
 
@@ -38,7 +36,7 @@
 ### Development & Deployment
 
 #### Run Locally in Godot
-1. Open **Godot 4.7+** and import `project.godot`.
+1. Open **Godot 4.8** and import `project.godot`.
 2. Press **`F5`** to run on Desktop, or use **Web Remote Debug** to preview in browser.
 
 #### Build & Serve with Docker
@@ -52,3 +50,9 @@ The Web export is served via Nginx on **`http://localhost:3600`**.
 ### License
 
 Published under the [GNU GPLv3](LICENSE) license.
+
+<br>
+
+<a href="https://github.com/Modest-Human-Brands/modest-human-brands/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Modest-Human-Brands/modest-human-brands" alt="Contributors" />
+</a>
