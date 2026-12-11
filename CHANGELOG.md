@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v1.0.1
+
+[compare changes](https://github.com/shba007/flip-a-coin/compare/v1.0.0...v1.0.1)
+
+### 🩹 Fixes
+
+- **ci:** Fix export output paths in deploy workflow ([4e57865](https://github.com/shba007/flip-a-coin/commit/4e57865))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v1.0.0
 
 [compare changes](https://github.com/shba007/flip-a-coin/compare/v0.2.1...v1.0.0)
