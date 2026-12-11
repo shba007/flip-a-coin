@@ -30,6 +30,33 @@ jobs:
         with:
           bun-version: latest
 
+      - name: ☕ Setup Java (for Android APK signing)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 🤖 Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 🔑 Generate Android Keystore & Configure Godot SDK
+        run: |
+          mkdir -p ~/.config/godot
+          keytool -genkey -v -keystore /tmp/flip-a-coin-release.keystore \
+            -storepass flipacoin_release -alias flipacoin -keypass flipacoin_release \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=FlipACoin,O=shba007,C=US"
+          cat <<EOF > ~/.config/godot/editor_settings-4.tres
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/debug_keystore = "/tmp/flip-a-coin-release.keystore"
+          export/android/debug_keystore_user = "flipacoin"
+          export/android/debug_keystore_pass = "flipacoin_release"
+          EOF
+
       - name: 🛠️ Setup godot and build
         uses: firebelley/godot-export@v7.0.0
         with:
