@@ -1,4 +1,4 @@
-FROM barichello/godot-ci:4.4.1 AS builder
+FROM barichello/godot-ci:4.7.2 AS builder
 
 WORKDIR /app
 

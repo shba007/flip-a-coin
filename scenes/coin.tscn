@@ -1,9 +1,25 @@
-[gd_scene load_steps=2 format=3 uid="uid://clb6li8hpujae"]
+[gd_scene format=3 uid="uid://clb6li8hpujae"]
 
-[ext_resource type="PackedScene" uid="uid://dc6n6k3iprhsc" path="res://assets/models/coin.glb" id="1_rwqht"]
+[ext_resource type="Shader" uid="uid://dy6p1e3nte5f5" path="res://shaders/star_glint.gdshader" id="1_glint"]
 
-[node name="Coin" type="RigidBody3D"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_glint"]
+render_priority = 10
+shader = ExtResource("1_glint")
+shader_parameter/star_color = Color(0.94, 0.97, 1, 1)
+shader_parameter/intensity = 0.0
+shader_parameter/sharpness = 28.0
+shader_parameter/rotation_angle = 0.52
 
-[node name="coin" parent="." instance=ExtResource("1_rwqht")]
+[sub_resource type="QuadMesh" id="QuadMesh_glint"]
+material = SubResource("ShaderMaterial_glint")
+size = Vector2(1.9, 1.9)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+[node name="Coin" type="Node3D" unique_id=1428678211]
+
+[node name="CoinPivot" type="Node3D" parent="." unique_id=318091485]
+
+[node name="CoinMesh" type="MeshInstance3D" parent="CoinPivot" unique_id=1134893866]
+
+[node name="RimGlint" type="MeshInstance3D" parent="CoinPivot" unique_id=1748934443]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.68, 0.05, 0.68)
+mesh = SubResource("QuadMesh_glint")

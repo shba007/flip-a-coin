@@ -1,12 +1,106 @@
-[gd_scene load_steps=3 format=3 uid="uid://p2jwn2rs34b5"]
+[gd_scene load_steps=11 format=3 uid="uid://p2jwn2rs34b5"]
 
-[ext_resource type="Script" uid="uid://br4n63g0cuhg0" path="res://scripts/main.gd" id="1_0wfyh"]
-[ext_resource type="PackedScene" uid="uid://clb6li8hpujae" path="res://scenes/coin.tscn" id="1_o5qli"]
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" uid="uid://clb6li8hpujae" path="res://scenes/coin.tscn" id="2_coin"]
+[ext_resource type="Script" path="res://scripts/coin_audio.gd" id="3_audio"]
+[ext_resource type="Shader" path="res://shaders/table_spotlight.gdshader" id="4_table"]
 
-[node name="Main" type="Node2D"]
-script = ExtResource("1_0wfyh")
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_studio"]
+sky_top_color = Color(0.22, 0.25, 0.31, 1)
+sky_horizon_color = Color(0.40, 0.45, 0.54, 1)
+sky_curve = 0.12
+ground_bottom_color = Color(0.04, 0.05, 0.07, 1)
+ground_horizon_color = Color(0.18, 0.21, 0.27, 1)
+sun_angle_max = 36.0
+sun_curve = 0.15
 
-[node name="Coin" parent="." instance=ExtResource("1_o5qli")]
+[sub_resource type="Sky" id="Sky_studio"]
+sky_material = SubResource("ProceduralSkyMaterial_studio")
+
+[sub_resource type="Environment" id="Environment_black"]
+background_mode = 1
+background_color = Color(0, 0, 0, 1)
+sky = SubResource("Sky_studio")
+ambient_light_source = 2
+ambient_light_color = Color(0.24, 0.27, 0.34, 1)
+ambient_light_energy = 0.25
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_table"]
+shader = ExtResource("4_table")
+shader_parameter/center_color = Color(0.085, 0.098, 0.125, 1)
+shader_parameter/spot_radius = 3.8
+shader_parameter/coin_height = 0.0
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_table"]
+material = SubResource("ShaderMaterial_table")
+size = Vector2(24, 24)
+
+[sub_resource type="LabelSettings" id="LabelSettings_result"]
+font_size = 22
+font_color = Color(0.9, 0.93, 0.98, 1)
+shadow_size = 0
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_black")
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, -4.37114e-08, 1, 0, -1, -4.37114e-08, 0.000383914, 3.1841, 0)
+transform = Transform3D(1, 0, 0, 0, 0.021, 0.9998, 0, -0.9998, 0.021, 0, 5.6, 0.08)
+fov = 38.0
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766, -0.454, 0.454, 0, 0.707, 0.707, -0.642, -0.542, 0.542, 3, 5, 3)
+light_color = Color(0.96, 0.98, 1, 1)
+light_energy = 1.45
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.866, 0.25, -0.433, 0, 0.866, 0.5, 0.5, 0.433, -0.75, -3, 2, -2)
+light_color = Color(0.72, 0.80, 0.94, 1)
+light_energy = 0.35
+
+[node name="RimLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 1.7, -1.3)
+light_color = Color(0.92, 0.96, 1, 1)
+light_energy = 1.1
+omni_range = 8.0
+
+[node name="TableMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.18, 0)
+mesh = SubResource("PlaneMesh_table")
+
+[node name="Coin" parent="." instance=ExtResource("2_coin")]
+
+[node name="CoinAudio" type="AudioStreamPlayer" parent="."]
+script = ExtResource("3_audio")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="BottomBar" type="VBoxContainer" parent="HUD"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -104.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="ResultLabel" type="Label" parent="HUD/BottomBar"]
+layout_mode = 2
+text = "HEADS"
+label_settings = SubResource("LabelSettings_result")
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="HUD/BottomBar"]
+modulate = Color(1, 1, 1, 0.42)
+layout_mode = 2
+text = "HOLD & RELEASE TO FLIP"
+horizontal_alignment = 1
