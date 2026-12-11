@@ -12,7 +12,7 @@ shader_parameter/rotation_angle = 0.52
 
 [sub_resource type="QuadMesh" id="QuadMesh_glint"]
 material = SubResource("ShaderMaterial_glint")
-size = Vector2(1.9, 1.9)
+size = Vector2(1.15, 1.15)
 
 [node name="Coin" type="Node3D" unique_id=1428678211]
 

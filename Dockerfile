@@ -1,4 +1,16 @@
-FROM barichello/godot-ci:4.7.2 AS builder
+FROM barichello/godot-ci:latest AS builder
+
+ARG GODOT_TAG=4.8-stable
+RUN curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip" -o /tmp/godot.zip \
+    && unzip -o /tmp/godot.zip -d /usr/local/bin \
+    && mv /usr/local/bin/Godot_v${GODOT_TAG}_linux.x86_64 /usr/local/bin/godot \
+    && chmod +x /usr/local/bin/godot \
+    && rm -f /tmp/godot.zip \
+    && curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz" -o /tmp/templates.tpz \
+    && mkdir -p /root/.local/share/godot/export_templates/4.8.stable \
+    && unzip -o /tmp/templates.tpz -d /tmp/tpl \
+    && mv /tmp/tpl/templates/* /root/.local/share/godot/export_templates/4.8.stable/ \
+    && rm -rf /tmp/templates.tpz /tmp/tpl
 
 WORKDIR /app
 
@@ -6,8 +18,8 @@ COPY . .
 
 ENV XDG_RUNTIME_DIR=/tmp
 
-RUN mkdir -p dist
-RUN godot --headless --export-release "Web" dist/index.html
+RUN mkdir -p dist/Web
+RUN godot --headless --export-release "Web" dist/Web/index.html
 
 FROM nginx:alpine AS runner
 
@@ -17,6 +29,6 @@ ENV APP_VERSION=$VERSION
 
 COPY ./nginx.conf /etc/nginx/nginx.conf
 
-COPY --from=builder /app/dist/ /usr/share/nginx/html/
+COPY --from=builder /app/dist/Web/ /usr/share/nginx/html/
 
 EXPOSE 8080

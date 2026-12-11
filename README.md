@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <video src="./public/preview.mp4" poster="./public/preview.png" controls="controls" muted="muted" autoplay="autoplay" loop="loop" width="100%"></video>
+  <img src="./public/preview.gif" alt="Flip a Coin Preview" width="100%" />
 </p>
 
 ---

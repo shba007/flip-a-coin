@@ -25,7 +25,7 @@ ambient_light_source = 2
 ambient_light_color = Color(0.24, 0.27, 0.34, 1)
 ambient_light_energy = 0.25
 reflected_light_source = 2
-tonemap_mode = 2
+tonemap_mode = 0
 tonemap_exposure = 1.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_table"]
@@ -50,16 +50,19 @@ script = ExtResource("1_main")
 environment = SubResource("Environment_black")
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.021, 0.9998, 0, -0.9998, 0.021, 0, 5.6, 0.08)
+position = Vector3(0, 5.4, 0.08)
+rotation = Vector3(-1.556, 0, 0)
 fov = 38.0
 
 [node name="KeyLight" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.766, -0.454, 0.454, 0, 0.707, 0.707, -0.642, -0.542, 0.542, 3, 5, 3)
+position = Vector3(3, 5, 3)
+rotation = Vector3(-0.785398, 0.698132, 0)
 light_color = Color(0.96, 0.98, 1, 1)
 light_energy = 1.45
 
 [node name="FillLight" type="DirectionalLight3D" parent="."]
-transform = Transform3D(-0.866, 0.25, -0.433, 0, 0.866, 0.5, 0.5, 0.433, -0.75, -3, 2, -2)
+position = Vector3(-3, 2, -2)
+rotation = Vector3(-0.523599, -2.61799, 0)
 light_color = Color(0.72, 0.80, 0.94, 1)
 light_energy = 0.35
 

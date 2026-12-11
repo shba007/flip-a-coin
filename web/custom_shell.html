@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover" />
+	<title>$GODOT_PROJECT_NAME</title>
+	<style>
+		*, *::before, *::after { box-sizing: border-box; }
+		html, body {
+			margin: 0;
+			padding: 0;
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+			background: #000000;
+			touch-action: none;
+			user-select: none;
+			-webkit-user-select: none;
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+		}
+		#canvas {
+			display: block;
+			width: 100%;
+			height: 100%;
+			outline: none;
+		}
+		#splash {
+			position: fixed;
+			inset: 0;
+			z-index: 10;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 26px;
+			background: radial-gradient(circle at 50% 48%, #151922 0%, #07090d 42%, #000000 78%);
+			transition: opacity 0.35s ease;
+		}
+		#splash.hidden {
+			opacity: 0;
+			pointer-events: none;
+		}
+		.coin-emblem {
+			width: 84px;
+			height: 84px;
+			filter: drop-shadow(0 10px 28px rgba(190, 210, 240, 0.14));
+			animation: floatPulse 2.4s ease-in-out infinite;
+		}
+		@keyframes floatPulse {
+			0%, 100% { transform: translateY(0) scale(1); opacity: 0.92; }
+			50% { transform: translateY(-4px) scale(1.02); opacity: 1; }
+		}
+		.brand-title {
+			color: rgba(226, 233, 244, 0.88);
+			font-size: 13px;
+			font-weight: 500;
+			letter-spacing: 0.38em;
+			text-indent: 0.38em;
+			text-transform: uppercase;
+		}
+		.progress-track {
+			width: min(220px, 56vw);
+			height: 2px;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.08);
+			overflow: hidden;
+		}
+		.progress-fill {
+			width: 0%;
+			height: 100%;
+			border-radius: 999px;
+			background: linear-gradient(90deg, #6e7887 0%, #dbe4f0 70%, #ffffff 100%);
+			box-shadow: 0 0 12px rgba(220, 232, 248, 0.55);
+			transition: width 0.16s ease-out;
+		}
+		.progress-fill.indeterminate {
+			width: 38%;
+			animation: slide 1.15s ease-in-out infinite;
+		}
+		@keyframes slide {
+			0% { transform: translateX(-110%); }
+			100% { transform: translateX(280%); }
+		}
+		#status-error {
+			display: none;
+			max-width: 340px;
+			text-align: center;
+			color: #fca5a5;
+			font-size: 12px;
+			line-height: 1.5;
+		}
+	</style>
+	$GODOT_HEAD_INCLUDE
+</head>
+<body>
+	<canvas id="canvas">Your browser does not support WebGL2.</canvas>
+
+	<div id="splash" aria-label="Loading Flip a Coin">
+		<svg class="coin-emblem" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+			<defs>
+				<linearGradient id="silver" x1="28" y1="22" x2="100" y2="106" gradientUnits="userSpaceOnUse">
+					<stop offset="0%" stop-color="#F1F5FA" />
+					<stop offset="55%" stop-color="#B0BAC8" />
+					<stop offset="100%" stop-color="#6F7987" />
+				</linearGradient>
+			</defs>
+			<circle cx="64" cy="64" r="46" fill="url(#silver)" />
+			<circle cx="64" cy="64" r="37" fill="#171B22" fill-opacity="0.35" stroke="#EEF3F9" stroke-width="2" stroke-opacity="0.65" />
+			<path d="M51 55L64 78L77 55" stroke="#F4F7FB" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+			<path d="M101 81L103.5 91.5L114 94L103.5 96.5L101 107L98.5 96.5L88 94L98.5 91.5Z" fill="#FFFFFF" />
+		</svg>
+		<div class="brand-title">Flip a Coin</div>
+		<div class="progress-track">
+			<div id="progress-fill" class="progress-fill"></div>
+		</div>
+		<div id="status-error"></div>
+	</div>
+
+	<script src="$GODOT_URL"></script>
+	<script>
+		const GODOT_CONFIG = $GODOT_CONFIG;
+		const engine = new Engine(GODOT_CONFIG);
+		const splash = document.getElementById('splash');
+		const progressFill = document.getElementById('progress-fill');
+		const statusError = document.getElementById('status-error');
+
+		engine.startGame({
+			onProgress: function (current, total) {
+				if (total > 0) {
+					progressFill.classList.remove('indeterminate');
+					progressFill.style.width = Math.min(100, Math.round((current / total) * 100)) + '%';
+				} else {
+					progressFill.classList.add('indeterminate');
+				}
+			}
+		}).then(() => {
+			progressFill.style.width = '100%';
+			splash.classList.add('hidden');
+			setTimeout(() => splash.remove(), 380);
+		}, (err) => {
+			progressFill.style.display = 'none';
+			statusError.style.display = 'block';
+			statusError.textContent = err && err.message ? err.message : String(err);
+		});
+	</script>
+</body>
+</html>

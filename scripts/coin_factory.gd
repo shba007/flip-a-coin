@@ -8,21 +8,32 @@ const BEVEL_WIDTH := 0.028
 const FACE_RECESS := 0.0055
 const SEGMENTS := 144
 const REED_COUNT := 180
-const TEX_SIZE := 768
+
+const SILVER_SHADER := preload("res://shaders/silver_coin.gdshader")
 
 
-static func build_silver_coin(target_mesh: MeshInstance3D) -> void:
+static func build_silver_coin(target_mesh: MeshInstance3D) -> Array[ShaderMaterial]:
 	var mesh := ArrayMesh.new()
 
-	var heads_mat := _create_face_material(true)
-	var tails_mat := _create_face_material(false)
-	var edge_mat := _create_edge_material()
+	var heads_mat := _create_silver_material(true, false)
+	var tails_mat := _create_silver_material(false, false)
+	var edge_mat := _create_silver_material(true, true)
 
 	_add_face_surface(mesh, true, heads_mat)
 	_add_face_surface(mesh, false, tails_mat)
 	_add_milled_edge_surface(mesh, edge_mat)
 
 	target_mesh.mesh = mesh
+	return [heads_mat, tails_mat, edge_mat]
+
+
+static func _create_silver_material(heads: bool, edge: bool) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = SILVER_SHADER
+	mat.set_shader_parameter("is_heads", heads)
+	mat.set_shader_parameter("is_edge", edge)
+	mat.set_shader_parameter("key_yaw", 0.7)
+	return mat
 
 
 static func _add_face_surface(mesh: ArrayMesh, is_heads: bool, mat: Material) -> void:
@@ -34,7 +45,6 @@ static func _add_face_surface(mesh: ArrayMesh, is_heads: bool, mat: Material) ->
 	var y_inner := sign_y * (HALF_THICKNESS - FACE_RECESS)
 	var y_mid := sign_y * (HALF_THICKNESS - FACE_RECESS * 0.45)
 
-	# Smoothly stepped face profile: center -> recessed field -> inner chamfer -> raised rim -> rounded outer bevel
 	var ring_radii := [
 		0.0,
 		RIM_INNER - 0.025,
@@ -88,7 +98,6 @@ static func _add_face_surface(mesh: ArrayMesh, is_heads: bool, mat: Material) ->
 					_emit_tri(st, p00, p01, p11, uv00, uv01, uv11)
 
 	st.generate_normals()
-	st.generate_tangents()
 	st.commit(mesh)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 
@@ -99,7 +108,6 @@ static func _add_milled_edge_surface(mesh: ArrayMesh, mat: Material) -> void:
 
 	var y_top := HALF_THICKNESS - BEVEL_WIDTH * 0.62
 	var y_bot := -y_top
-	# Fine, tight coin reeding (subtle micro-grooves, not bottle-cap teeth)
 	var total_steps := REED_COUNT * 2
 
 	for i in range(total_steps):
@@ -121,7 +129,6 @@ static func _add_milled_edge_surface(mesh: ArrayMesh, mat: Material) -> void:
 		_emit_tri(st, p_top0, p_bot1, p_top1, Vector2(u0, 0.0), Vector2(u1, 1.0), Vector2(u1, 0.0))
 
 	st.generate_normals()
-	st.generate_tangents()
 	st.commit(mesh)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 
@@ -145,102 +152,3 @@ static func _emit_tri(
 	st.add_vertex(p1)
 	st.set_uv(uv2)
 	st.add_vertex(p2)
-
-
-static func _create_edge_material() -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.68, 0.72, 0.78, 1.0)
-	mat.metallic = 0.90
-	mat.metallic_specular = 0.85
-	mat.roughness = 0.22
-	return mat
-
-
-static func _smooth_band(val: float, target: float, half_w: float, aa: float) -> float:
-	var d := absf(val - target)
-	return 1.0 - smoothstep(half_w - aa, half_w + aa, d)
-
-
-static func _create_face_material(is_heads: bool) -> StandardMaterial3D:
-	var height_img := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_L8)
-	var rough_img := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_L8)
-	var albedo_img := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
-
-	var half := TEX_SIZE * 0.5
-	var aa := 2.4 / half
-
-	for y in range(TEX_SIZE):
-		for x in range(TEX_SIZE):
-			var nx := (float(x) - half) / half
-			var ny := (float(y) - half) / half
-			var r := sqrt(nx * nx + ny * ny)
-			var theta := atan2(ny, nx)
-
-			var h := 0.45
-			var rough := 0.27
-
-			# Subtle radial satin-silver brushing
-			var brush := sin(r * 240.0) * 0.010 + sin(theta * 64.0 + r * 20.0) * 0.005
-			h += brush
-			rough += brush * 0.5
-
-			# Anti-aliased concentric machined rings (matching video)
-			var ring1 := _smooth_band(r, 0.81, 0.013, aa)
-			var ring2 := _smooth_band(r, 0.67, 0.010, aa)
-			var ring3 := _smooth_band(r, 0.54, 0.008, aa)
-			var rings := maxf(ring1, maxf(ring2, ring3))
-
-			# 60 crisp radial dial ticks in the outer track (0.69..0.78)
-			var tick := 0.0
-			if r > 0.69 and r < 0.785:
-				var tick_mask := smoothstep(0.955, 0.985, absf(sin(theta * 30.0)))
-				var r_fade := smoothstep(0.69, 0.70, r) * (1.0 - smoothstep(0.775, 0.785, r))
-				tick = tick_mask * r_fade
-
-			# Embossed Center Emblem (smoothly anti-aliased)
-			var emblem := 0.0
-			if is_heads:
-				# Sleek geometric V-crest + top diamond accent
-				if ny > -0.22 and ny < 0.25 and absf(nx) < 0.28:
-					var v_dist := absf(absf(nx) * 1.42 - (ny + 0.17))
-					var v_mask := 1.0 - smoothstep(0.038, 0.052, v_dist)
-					var y_fade := smoothstep(-0.22, -0.19, ny) * (1.0 - smoothstep(0.22, 0.25, ny))
-					emblem = maxf(emblem, v_mask * y_fade)
-				var diam := 1.0 - smoothstep(0.055, 0.072, absf(nx) + absf(ny + 0.14))
-				emblem = maxf(emblem, diam)
-			else:
-				# Tails: Minimalist 4-point compass star + center ring
-				if r < 0.30:
-					var arm_w := 0.028 * (1.0 - r * 2.1)
-					var star_m := 1.0 - smoothstep(arm_w, arm_w + 0.012, minf(absf(nx), absf(ny)))
-					emblem = maxf(emblem, star_m * (1.0 - smoothstep(0.26, 0.30, r)))
-				emblem = maxf(emblem, _smooth_band(r, 0.16, 0.014, aa))
-
-			var raised := clampf(maxf(rings, maxf(tick * 0.85, emblem)), 0.0, 1.0)
-			h = clampf(h + raised * 0.38, 0.0, 1.0)
-			rough = clampf(lerpf(rough, 0.11, raised), 0.09, 0.36)
-
-			height_img.set_pixel(x, y, Color(h, h, h, 1.0))
-			rough_img.set_pixel(x, y, Color(rough, rough, rough, 1.0))
-
-			# Satin gunmetal-silver in recessed field, bright machined silver on raised engravings
-			var tone := lerpf(0.44, 0.74, raised)
-			albedo_img.set_pixel(x, y, Color(tone * 0.95, tone * 0.98, tone * 1.03, 1.0))
-
-	var normal_img := height_img.duplicate()
-	normal_img.bump_map_to_normal_map(2.8)
-
-	var albedo_tex := ImageTexture.create_from_image(albedo_img)
-	var normal_tex := ImageTexture.create_from_image(normal_img)
-	var rough_tex := ImageTexture.create_from_image(rough_img)
-
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = albedo_tex
-	mat.normal_enabled = true
-	mat.normal_texture = normal_tex
-	mat.normal_scale = 1.05
-	mat.roughness_texture = rough_tex
-	mat.roughness = 1.0
-	mat.metallic = 0.88
-	mat.metallic_specular = 0.85
-	return mat
