@@ -70,14 +70,18 @@ jobs:
           relative_project_path: ./
           cache: true
           verbose: true
-          use_preset_export_path: true
+          relative_export_path: dist
 
       - name: 📦 Package & Upload Desktop + Android APK to Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          test -f dist/Web/index.html
+          test -f "dist/Windows Desktop/flip-a-coin.exe"
+          test -f dist/Linux/flip-a-coin.x86_64
+          test -f dist/Android/flip-a-coin.apk
           mkdir -p release-assets
-          (cd dist/Windows && zip -r ../../release-assets/flip-a-coin-windows-x64.zip .)
+          (cd "dist/Windows Desktop" && zip -r ../../release-assets/flip-a-coin-windows-x64.zip .)
           (cd dist/Linux && tar -czf ../../release-assets/flip-a-coin-linux-x64.tar.gz .)
           cp dist/Android/flip-a-coin.apk release-assets/flip-a-coin-android.apk
           gh release upload "${{ github.ref_name }}" release-assets/* --clobber
