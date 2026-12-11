@@ -1,6 +1,27 @@
 # Changelog
 
 
+## v1.0.0
+
+[compare changes](https://github.com/shba007/flip-a-coin/compare/v0.2.1...v1.0.0)
+
+### 🚀 Enhancements
+
+- ⚠️  Pure 3D sterling-silver coin flip, branded loader, and multi-platform CD ([9645fcf](https://github.com/shba007/flip-a-coin/commit/9645fcf))
+
+### 🩹 Fixes
+
+- **ci:** Configure Android release keystore and remove editor-only git plugin ([46ecb55](https://github.com/shba007/flip-a-coin/commit/46ecb55))
+- **ci:** Use preinstalled Android SDK and slim Docker build ([a92537d](https://github.com/shba007/flip-a-coin/commit/a92537d))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  Pure 3D sterling-silver coin flip, branded loader, and multi-platform CD ([9645fcf](https://github.com/shba007/flip-a-coin/commit/9645fcf))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.2.1
 
 
