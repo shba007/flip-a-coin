@@ -43,7 +43,7 @@ var _settle_elapsed: float = 0.0
 var _settle_duration: float = 0.35
 
 # Camera framing
-var _base_cam_dist: float = 5.4
+var _base_cam_dist: float = 8.4
 var _cam_pos_smooth: Vector3 = Vector3.ZERO
 var _cam_look_smooth: Vector3 = Vector3.ZERO
 
@@ -76,7 +76,9 @@ func _update_camera_framing() -> void:
 	if vp_size.y <= 0.0:
 		return
 	var aspect := vp_size.x / vp_size.y
-	_base_cam_dist = 5.4 if aspect >= 0.85 else lerpf(7.2, 5.4, clampf((aspect - 0.45) / 0.40, 0.0, 1.0))
+	var landscape_dist := 8.4
+	var portrait_dist := 6.05 / maxf(aspect, 0.35)
+	_base_cam_dist = landscape_dist if aspect >= 1.0 else maxf(landscape_dist, portrait_dist)
 
 
 func _top_down_cam_pos() -> Vector3:

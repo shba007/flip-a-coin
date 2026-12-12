@@ -50,7 +50,7 @@ script = ExtResource("1_main")
 environment = SubResource("Environment_black")
 
 [node name="Camera3D" type="Camera3D" parent="."]
-position = Vector3(0, 5.4, 0.08)
+position = Vector3(0, 8.4, 0.08)
 rotation = Vector3(-1.556, 0, 0)
 fov = 38.0
 

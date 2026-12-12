@@ -15,7 +15,4 @@
 
   <!-- Minimal center V mark -->
   <path d="M53 56L64 76L75 56" stroke="#F4F7FB" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- Single crisp 4-point glint -->
-  <path d="M97 79L99.2 88.8L109 91L99.2 93.2L97 103L94.8 93.2L85 91L94.8 88.8Z" fill="#FFFFFF"/>
 </svg>
