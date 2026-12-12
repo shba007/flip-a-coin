@@ -1,6 +1,19 @@
 # Changelog
 
 
+## v1.0.2
+
+
+### 🏡 Chore
+
+- Add new adaptive icons ([2d4514b](https://github.com/shba007/flip-a-coin/commit/2d4514b))
+- Apply code fixes [skip ci] ([0606fee](https://github.com/shba007/flip-a-coin/commit/0606fee))
+
+### ❤️ Contributors
+
+- Shba007 ([@shba007](https://github.com/shba007))
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v1.0.1
 
 [compare changes](https://github.com/shba007/flip-a-coin/compare/v1.0.0...v1.0.1)
