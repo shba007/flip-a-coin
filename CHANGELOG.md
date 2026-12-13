@@ -1,6 +1,26 @@
 # Changelog
 
 
+## v1.1.0
+
+[compare changes](https://github.com/shba007/flip-a-coin/compare/v1.0.2...v1.1.0)
+
+### 🚀 Enhancements
+
+- Add coin shaders and implement coin design switching functionality ([20b4584](https://github.com/shba007/flip-a-coin/commit/20b4584))
+
+### 🩹 Fixes
+
+- Correct triangle emission order in face surface rendering ([7090c1a](https://github.com/shba007/flip-a-coin/commit/7090c1a))
+
+### 💅 Refactors
+
+- Coin shaders and update coin factory parameters ([5ff016a](https://github.com/shba007/flip-a-coin/commit/5ff016a))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v1.0.2
 
 
