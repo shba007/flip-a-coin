@@ -6,6 +6,7 @@ const MAX_CHARGE_TIME := 0.55
 const MIN_FLIP_DURATION := 1.28
 const MAX_FLIP_DURATION := 1.68
 const REST_TILT_X := 0.0
+const SWIPE_SWITCH_PX := 56.0
 
 @onready var coin_pivot: Node3D = $Coin/CoinPivot
 @onready var coin_mesh: MeshInstance3D = $Coin/CoinPivot/CoinMesh
@@ -23,10 +24,18 @@ var _target_is_heads: bool = true
 # Charge tracking
 var _hold_active: bool = false
 var _active_touch_id: int = -1
+var _pointer_down: bool = false
 var _touch_start_pos: Vector2 = Vector2.ZERO
 var _swipe_boost: float = 0.0
+var _swipe_switched: bool = false
 var _charge: float = 0.0
 var _idle_time: float = 0.0
+
+# Coin design catalog
+var _design_index: int = 0
+var _switching_design: bool = false
+var _custom_coin_node: Node3D = null
+var _label_tween: Tween = null
 
 # Flip animation (matched frame-by-frame to preview)
 var _flip_elapsed: float = 0.0
@@ -53,7 +62,7 @@ var _table_mat: ShaderMaterial
 
 
 func _ready() -> void:
-	_coin_mats = CoinFactory.build_silver_coin(coin_mesh)
+	_apply_coin_design(_design_index, false)
 	_glint_mat = rim_glint.get_active_material(0) as ShaderMaterial
 	_table_mat = table_mesh.get_active_material(0) as ShaderMaterial
 	_set_glint(0.0, 0.52)
@@ -97,15 +106,19 @@ func _input(event: InputEvent) -> void:
 			_active_touch_id = te.index
 			_touch_start_pos = te.position
 			_swipe_boost = 0.0
+			_swipe_switched = false
 			_begin_charge()
 		elif not te.pressed and te.index == _active_touch_id:
 			_active_touch_id = -1
-			_release_charge()
+			if not _swipe_switched:
+				_release_charge()
 		return
 
 	if event is InputEventScreenDrag:
 		var de := event as InputEventScreenDrag
-		if de.index == _active_touch_id:
+		if de.index == _active_touch_id and not _swipe_switched:
+			if _try_horizontal_swipe(de.position):
+				return
 			var upward_px := maxf(0.0, _touch_start_pos.y - de.position.y)
 			_swipe_boost = clampf(upward_px / 220.0, 0.0, 0.55)
 		return
@@ -114,10 +127,28 @@ func _input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
+				_pointer_down = true
+				_touch_start_pos = mb.position
 				_swipe_boost = 0.0
+				_swipe_switched = false
 				_begin_charge()
 			else:
-				_release_charge()
+				_pointer_down = false
+				if not _swipe_switched:
+					_release_charge()
+		return
+
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _pointer_down and not _swipe_switched:
+			_try_horizontal_swipe(mm.position)
+		return
+
+	if event.is_action_pressed("ui_left"):
+		_cycle_coin_design(-1)
+		return
+	if event.is_action_pressed("ui_right"):
+		_cycle_coin_design(1)
 		return
 
 	if event.is_action_pressed("toss"):
@@ -127,8 +158,83 @@ func _input(event: InputEvent) -> void:
 		_release_charge()
 
 
+func _try_horizontal_swipe(current_pos: Vector2) -> bool:
+	if _state == State.FLIPPING or _state == State.SETTLING or _switching_design:
+		return false
+	if CoinCatalog.count() <= 1:
+		return false
+	var delta_vec := current_pos - _touch_start_pos
+	if absf(delta_vec.x) >= SWIPE_SWITCH_PX and absf(delta_vec.x) > absf(delta_vec.y) * 1.35:
+		_swipe_switched = true
+		_hold_active = false
+		_state = State.IDLE
+		_charge = 0.0
+		var direction := 1 if delta_vec.x < 0.0 else -1
+		_cycle_coin_design(direction)
+		return true
+	return false
+
+
+func _cycle_coin_design(step: int) -> void:
+	if _state == State.FLIPPING or _state == State.SETTLING or _switching_design:
+		return
+	if CoinCatalog.count() <= 1:
+		return
+	_switching_design = true
+	var next_index := CoinCatalog.wrap_index(_design_index + step)
+	var slide_out_x := -2.6 * float(step)
+	var slide_in_x := 2.6 * float(step)
+
+	var tw := create_tween()
+	tw.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(coin_pivot, "position:x", slide_out_x, 0.14)
+	tw.tween_callback(func() -> void:
+		_design_index = next_index
+		_apply_coin_design(_design_index, true)
+		coin_pivot.position.x = slide_in_x
+		if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
+			Input.vibrate_handheld(12)
+	)
+	tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(coin_pivot, "position:x", 0.0, 0.22)
+	tw.tween_callback(func() -> void:
+		_switching_design = false
+	)
+
+
+func _apply_coin_design(index: int, announce: bool) -> void:
+	var design := CoinCatalog.get_design(index)
+	if design.is_empty():
+		return
+	var current_yaw := _get_key_yaw()
+
+	if _custom_coin_node:
+		_custom_coin_node.queue_free()
+		_custom_coin_node = null
+
+	if design.get("type", "procedural") == "scene":
+		var scene_path: String = design.get("scene_path", "")
+		var packed := load(scene_path) as PackedScene
+		if packed:
+			_custom_coin_node = packed.instantiate() as Node3D
+			coin_pivot.add_child(_custom_coin_node)
+			coin_mesh.visible = false
+			_coin_mats = []
+		else:
+			push_warning("Coin scene not found: %s" % scene_path)
+			coin_mesh.visible = true
+			_coin_mats = CoinFactory.build_coin(coin_mesh)
+	else:
+		coin_mesh.visible = true
+		_coin_mats = CoinFactory.build_coin(coin_mesh, design)
+		_set_key_yaw(current_yaw)
+
+	if announce:
+		_show_banner(str(design.get("name", "")))
+
+
 func _begin_charge() -> void:
-	if _state == State.FLIPPING or _state == State.SETTLING:
+	if _state == State.FLIPPING or _state == State.SETTLING or _switching_design:
 		return
 	_hold_active = true
 	_state = State.CHARGING
@@ -187,7 +293,8 @@ func _process(delta: float) -> void:
 func _process_idle(delta: float) -> void:
 	_idle_time += delta
 	var rest_x := REST_TILT_X if _is_heads else (PI + REST_TILT_X)
-	coin_pivot.position = coin_pivot.position.lerp(Vector3.ZERO, delta * 12.0)
+	if not _switching_design:
+		coin_pivot.position = coin_pivot.position.lerp(Vector3.ZERO, delta * 12.0)
 	coin_pivot.scale = coin_pivot.scale.lerp(Vector3.ONE, delta * 12.0)
 	coin_pivot.rotation.x = lerp_angle(coin_pivot.rotation.x, rest_x, delta * 12.0)
 	coin_pivot.rotation.y = lerpf(coin_pivot.rotation.y, 0.0, delta * 8.0)
@@ -287,9 +394,15 @@ func _update_camera_smooth(delta: float, target_pos: Vector3, target_look: Vecto
 
 
 func _show_result() -> void:
-	result_label.text = "HEADS" if _is_heads else "TAILS"
-	var tw := create_tween()
-	tw.tween_property(result_label, "modulate:a", 0.92, 0.22)
+	_show_banner("HEADS" if _is_heads else "TAILS")
+
+
+func _show_banner(text: String) -> void:
+	if _label_tween and _label_tween.is_valid():
+		_label_tween.kill()
+	result_label.text = text
+	_label_tween = create_tween()
+	_label_tween.tween_property(result_label, "modulate:a", 0.92, 0.22)
 
 
 func _hide_result_and_hint() -> void:

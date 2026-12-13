@@ -28,6 +28,10 @@ uniform float knurl_strength : hint_range(0.0, 1.2) = 0.76;
 
 uniform float contrast_gamma : hint_range(1.0, 2.4) = 1.85;
 
+uniform int emblem_id = 0;
+
+uniform vec3 metal_tint : source_color = vec3(1.0, 1.0, 1.0);
+
 
 
 // Refined Swyftx-style swift silhouette (23-vertex polygon)
@@ -156,10 +160,234 @@ float sd_reverse_emblem(vec2 p) {
 
 
 
+float sd_box(vec2 p, vec2 b) {
+	vec2 d = abs(p) - b;
+	return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+}
+
+float sd_triangle_filled(vec2 p, vec2 a, vec2 b, vec2 c) {
+	vec2 e0 = b - a, e1 = c - b, e2 = a - c;
+	vec2 v0 = p - a, v1 = p - b, v2 = p - c;
+	vec2 pq0 = v0 - e0 * clamp(dot(v0, e0) / max(dot(e0, e0), 1e-6), 0.0, 1.0);
+	vec2 pq1 = v1 - e1 * clamp(dot(v1, e1) / max(dot(e1, e1), 1e-6), 0.0, 1.0);
+	vec2 pq2 = v2 - e2 * clamp(dot(v2, e2) / max(dot(e2, e2), 1e-6), 0.0, 1.0);
+	float s = sign(e0.x * e2.y - e0.y * e2.x);
+	vec2 d = min(min(
+		vec2(dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x)),
+		vec2(dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x))),
+		vec2(dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x)));
+	return -sqrt(d.x) * sign(d.y);
+}
+
+// 1. Bitcoin (₿)
+float sd_bitcoin(vec2 p) {
+	float a = 0.22;
+	float ca = cos(a), sa = sin(a);
+	vec2 q = vec2(p.x * ca - p.y * sa, p.x * sa + p.y * ca);
+
+	// Dual top/bottom vertical serifs
+	float d_t1 = sd_segment(q, vec2(-0.075, 0.28), vec2(-0.075, 0.44)) - 0.030;
+	float d_t2 = sd_segment(q, vec2(0.075, 0.28), vec2(0.075, 0.44)) - 0.030;
+	float d_b1 = sd_segment(q, vec2(-0.075, -0.44), vec2(-0.075, -0.28)) - 0.030;
+	float d_b2 = sd_segment(q, vec2(0.075, -0.44), vec2(0.075, -0.28)) - 0.030;
+	float d_ticks = min(min(d_t1, d_t2), min(d_b1, d_b2));
+
+	// Left spine & top/bottom horizontal bars
+	float d_spine = sd_box(q - vec2(-0.17, 0.0), vec2(0.046, 0.30));
+	float d_top_bar = sd_box(q - vec2(-0.05, 0.255), vec2(0.145, 0.044));
+	float d_mid_bar = sd_box(q - vec2(-0.04, 0.01), vec2(0.16, 0.040));
+	float d_bot_bar = sd_box(q - vec2(-0.04, -0.255), vec2(0.165, 0.044));
+
+	// Upper & lower rounded B bowls
+	float d_u_out = length(q - vec2(0.07, 0.132)) - 0.167;
+	float d_u_in = length(q - vec2(0.05, 0.132)) - 0.088;
+	float d_u_bowl = max(max(d_u_out, -d_u_in), -(q.x - 0.01));
+
+	float d_l_out = length(q - vec2(0.09, -0.123)) - 0.176;
+	float d_l_in = length(q - vec2(0.06, -0.123)) - 0.092;
+	float d_l_bowl = max(max(d_l_out, -d_l_in), -(q.x - 0.01));
+
+	float d_body = min(min(d_spine, min(d_top_bar, min(d_mid_bar, d_bot_bar))), min(d_u_bowl, d_l_bowl));
+	return min(d_body, d_ticks);
+}
+
+// 2. Ethereum (ETH)
+float sd_ethereum(vec2 p) {
+	vec2 ap = vec2(abs(p.x), p.y);
+	// Upper crystal half (with crisp center facet seam)
+	float d_up = sd_triangle_filled(ap, vec2(0.012, 0.49), vec2(0.28, -0.02), vec2(0.012, -0.16));
+	// Lower floating chevron facet
+	float d_lo = sd_triangle_filled(ap, vec2(0.012, -0.22), vec2(0.275, -0.09), vec2(0.012, -0.48));
+	return min(d_up, d_lo);
+}
+
+// 3. Solana (SOL)
+float sd_solana(vec2 p) {
+	float d = 10.0;
+	for (int i = -1; i <= 1; i++) {
+		float fi = float(i);
+		float y_c = -fi * 0.215;
+		float slant = (i == 0) ? -0.34 : 0.34;
+		float sx = p.x - (p.y - y_c) * slant;
+		float bar = sd_box(vec2(sx, p.y - y_c), vec2(0.32, 0.060)) - 0.012;
+		d = min(d, bar);
+	}
+	return d;
+}
+
+// 5. Tether (USDT)
+float sd_tether(vec2 p) {
+	float d_bar = sd_box(p - vec2(0.0, 0.24), vec2(0.30, 0.056)) - 0.012;
+	float d_stem = sd_box(p - vec2(0.0, -0.07), vec2(0.064, 0.31)) - 0.012;
+	// Horizontal elliptical halo ring around the stem
+	vec2 ep = vec2(p.x / 0.36, (p.y - 0.01) / 0.095);
+	float d_ring = abs(length(ep) - 1.0) * 0.095 - 0.026;
+	return min(min(d_bar, d_stem), d_ring);
+}
+
+// 6. Cardano (ADA)
+float sd_cardano(vec2 p) {
+	float d = 10.0;
+	for (int i = 0; i < 6; i++) {
+		float a0 = float(i) * 1.04719755;
+		float a1 = a0 + 0.52359878;
+		vec2 d0 = vec2(cos(a0), sin(a0));
+		vec2 d1 = vec2(cos(a1), sin(a1));
+		d = min(d, length(p - d0 * 0.145) - 0.050);
+		d = min(d, length(p - d1 * 0.278) - 0.042);
+		d = min(d, length(p - d0 * 0.388) - 0.032);
+		d = min(d, length(p - d1 * 0.468) - 0.022);
+	}
+	return d;
+}
+
+// 7. Tron (TRX)
+float sd_tron(vec2 p) {
+	vec2 a = vec2(-0.34, 0.32);
+	vec2 b = vec2(0.41, 0.12);
+	vec2 c = vec2(-0.08, -0.39);
+	vec2 hub = vec2(0.04, 0.02);
+	vec2 notch = vec2(0.24, 0.27);
+	float d_outer = sd_triangle_filled(p, a, c, b);
+	// Carve crisp faceted interior lines
+	float d_l1 = sd_segment(p, a, hub) - 0.022;
+	float d_l2 = sd_segment(p, b, hub) - 0.022;
+	float d_l3 = sd_segment(p, c, hub) - 0.022;
+	float d_l4 = sd_segment(p, notch, hub) - 0.020;
+	float d_cuts = min(min(d_l1, d_l2), min(d_l3, d_l4));
+	return max(d_outer, -d_cuts);
+}
+
+// Tails 1: Bitcoin circuit / node network
+float sd_bitcoin_tails(vec2 p) {
+	vec2 ap = abs(p);
+	float r = length(p);
+	float d_ring = abs(r - 0.19) - 0.026;
+	float d_core = r - 0.075;
+	// 4 cardinal circuit traces + node pads
+	float d_card = sd_segment(ap, vec2(0.19, 0.0), vec2(0.41, 0.0)) - 0.022;
+	float d_card_v = sd_segment(ap, vec2(0.0, 0.19), vec2(0.0, 0.41)) - 0.022;
+	float d_pad1 = length(ap - vec2(0.44, 0.0)) - 0.048;
+	float d_pad2 = length(ap - vec2(0.0, 0.44)) - 0.048;
+	// 4 diagonal stepped traces + node pads
+	float d_diag = sd_segment(ap, vec2(0.135, 0.135), vec2(0.30, 0.30)) - 0.020;
+	float d_pad3 = length(ap - vec2(0.33, 0.33)) - 0.042;
+	return min(
+		min(min(d_ring, d_core), min(d_card, d_card_v)),
+		min(min(d_pad1, d_pad2), min(d_diag, d_pad3))
+	);
+}
+
+// Tails 2: Ethereum wireframe diamond + inner hexagon ring
+float sd_ethereum_tails(vec2 p) {
+	vec2 ap = vec2(abs(p.x), p.y);
+	float d_e1 = sd_segment(ap, vec2(0.0, 0.48), vec2(0.30, 0.0)) - 0.026;
+	float d_e2 = sd_segment(ap, vec2(0.30, 0.0), vec2(0.0, -0.48)) - 0.026;
+	float d_mid = sd_segment(ap, vec2(0.0, 0.0), vec2(0.28, 0.0)) - 0.018;
+	float d_hex_outer = abs(max(abs(p.x) * 0.8660254 + abs(p.y) * 0.5, abs(p.y)) - 0.145) - 0.020;
+	return min(min(d_e1, d_e2), min(d_mid, d_hex_outer));
+}
+
+// Tails 3: Solana inverted hollow outlined bars
+float sd_solana_tails(vec2 p) {
+	float d = 10.0;
+	for (int i = -1; i <= 1; i++) {
+		float fi = float(i);
+		float y_c = -fi * 0.215;
+		float slant = (i == 0) ? -0.34 : 0.34;
+		float sx = p.x - (p.y - y_c) * slant;
+		float outer = sd_box(vec2(sx, p.y - y_c), vec2(0.33, 0.064)) - 0.010;
+		float inner = sd_box(vec2(sx, p.y - y_c), vec2(0.275, 0.024));
+		d = min(d, max(outer, -inner));
+	}
+	return d;
+}
+
+// Tails 4: XRP concentric ripple wave rings + center drop
+float sd_xrp_tails(vec2 p) {
+	float r = length(p);
+	float d_dot = r - 0.065;
+	float d_r1 = abs(r - 0.185) - 0.024;
+	float d_r2 = abs(r - 0.315) - 0.022;
+	float d_r3 = abs(r - 0.445) - 0.020;
+	return min(min(d_dot, d_r1), min(d_r2, d_r3));
+}
+
+// Tails 5: Tether flat-top hexagon shield outline + inner diamond core
+float sd_tether_tails(vec2 p) {
+	vec2 ap = abs(p);
+	float hex_d = max(ap.x * 0.8660254 + ap.y * 0.5, ap.y);
+	float d_shield = abs(hex_d - 0.38) - 0.032;
+	float d_inner_hex = abs(hex_d - 0.26) - 0.016;
+	float d_diam = (ap.x + ap.y) * 0.70710678 - 0.125;
+	return min(min(d_shield, d_inner_hex), d_diam);
+}
+
+// Tails 6: Cardano orbital constellation rings + 6 fine spokes
+float sd_cardano_tails(vec2 p) {
+	float r = length(p);
+	float d_core = r - 0.055;
+	float d_r1 = abs(r - 0.19) - 0.018;
+	float d_r2 = abs(r - 0.34) - 0.018;
+	float d_r3 = abs(r - 0.47) - 0.016;
+	float d_spokes = 10.0;
+	for (int i = 0; i < 3; i++) {
+		float a = float(i) * 1.04719755;
+		vec2 dir = vec2(cos(a), sin(a));
+		d_spokes = min(d_spokes, sd_segment(p, -dir * 0.47, dir * 0.47) - 0.012);
+	}
+	return min(min(d_core, d_spokes), min(min(d_r1, d_r2), d_r3));
+}
+
+// Tails 7: Tron hollow triangle frame + inverted core triangle
+float sd_tron_tails(vec2 p) {
+	vec2 a = vec2(-0.34, 0.32);
+	vec2 b = vec2(0.41, 0.12);
+	vec2 c = vec2(-0.08, -0.39);
+	float d_outer_frame = min(
+		min(sd_segment(p, a, b), sd_segment(p, b, c)),
+		sd_segment(p, c, a)
+	) - 0.028;
+	// Inverted inner wireframe triangle
+	vec2 i1 = vec2(-0.06, 0.19);
+	vec2 i2 = vec2(0.18, -0.02);
+	vec2 i3 = vec2(-0.10, -0.14);
+	float d_inner_frame = min(
+		min(sd_segment(p, i1, i2), sd_segment(p, i2, i3)),
+		sd_segment(p, i3, i1)
+	) - 0.020;
+	return min(d_outer_frame, d_inner_frame);
+}
+
 float eval_emblem_sdf(vec2 ep, bool heads) {
-
+	if (emblem_id == 1) return heads ? sd_bitcoin(ep) : sd_bitcoin_tails(ep);
+	if (emblem_id == 2) return heads ? sd_ethereum(ep) : sd_ethereum_tails(ep);
+	if (emblem_id == 3) return heads ? sd_solana(ep) : sd_solana_tails(ep);
+	if (emblem_id == 4) return heads ? sd_reverse_emblem(ep) : sd_xrp_tails(ep);
+	if (emblem_id == 5) return heads ? sd_tether(ep) : sd_tether_tails(ep);
+	if (emblem_id == 6) return heads ? sd_cardano(ep) : sd_cardano_tails(ep);
+	if (emblem_id == 7) return heads ? sd_tron(ep) : sd_tron_tails(ep);
 	return heads ? sd_swift_bird(ep) : sd_reverse_emblem(ep);
-
 }
 
 
@@ -392,7 +620,7 @@ void fragment() {
 
 
 
-		ALBEDO = shade_video_silver(n_v, v_v, 0.90, 0.0, groove_ao, 0.0, 0.0, 0.45);
+		ALBEDO = shade_video_silver(n_v, v_v, 0.90, 0.0, groove_ao, 0.0, 0.0, 0.45) * metal_tint;
 
 	} else {
 
@@ -522,7 +750,7 @@ void fragment() {
 
 
 
-		vec3 col = shade_video_silver(n_v, v_v, polish, field_mask, cavity_ao, emblem_mask, bevel_pop, 0.0);
+		vec3 col = shade_video_silver(n_v, v_v, polish, field_mask, cavity_ao, emblem_mask, bevel_pop, 0.0) * metal_tint;
 
 
 

@@ -2,7 +2,7 @@
 
 
 
-[ext_resource type="Shader" uid="uid://dy6p1e3nte5f5" path="res://shaders/coin_glint.gdshader" id="1_glint"]
+[ext_resource type="Shader" uid="uid://dy6p1e3nte5f5" path="res://coins/coin_glint.gdshader" id="1_glint"]
 
 
 

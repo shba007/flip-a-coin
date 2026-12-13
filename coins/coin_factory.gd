@@ -11,15 +11,29 @@ const FACE_RECESS := 0.015
 const SEGMENTS := 256
 const REED_COUNT := 160
 
-const SILVER_SHADER := preload("res://shaders/coin.gdshader")
+const DEFAULT_SHADER_PATH := "res://coins/swyftx/coin.gdshader"
+const DEFAULT_SHADER := preload("res://coins/swyftx/coin.gdshader")
 
 
 static func build_silver_coin(target_mesh: MeshInstance3D) -> Array[ShaderMaterial]:
+	return build_coin(target_mesh)
+
+
+static func build_coin(target_mesh: MeshInstance3D, design: Dictionary = {}) -> Array[ShaderMaterial]:
+	var shader_params: Dictionary = design.get("shader_params", {})
+	var shader_path: String = str(design.get("shader_path", DEFAULT_SHADER_PATH))
+	var shader: Shader = DEFAULT_SHADER
+	if shader_path != DEFAULT_SHADER_PATH:
+		var loaded := load(shader_path) as Shader
+		if loaded:
+			shader = loaded
+		else:
+			push_warning("Coin shader not found: %s" % shader_path)
 	var mesh := ArrayMesh.new()
 
-	var heads_mat := _create_silver_material(true, false)
-	var tails_mat := _create_silver_material(false, false)
-	var edge_mat := _create_silver_material(true, true)
+	var heads_mat := _create_coin_material(shader, true, false, shader_params)
+	var tails_mat := _create_coin_material(shader, false, false, shader_params)
+	var edge_mat := _create_coin_material(shader, true, true, shader_params)
 
 	_add_face_surface(mesh, true, heads_mat)
 	_add_face_surface(mesh, false, tails_mat)
@@ -29,12 +43,14 @@ static func build_silver_coin(target_mesh: MeshInstance3D) -> Array[ShaderMateri
 	return [heads_mat, tails_mat, edge_mat]
 
 
-static func _create_silver_material(heads: bool, edge: bool) -> ShaderMaterial:
+static func _create_coin_material(shader: Shader, heads: bool, edge: bool, shader_params: Dictionary = {}) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = SILVER_SHADER
+	mat.shader = shader
 	mat.set_shader_parameter("is_heads", heads)
 	mat.set_shader_parameter("is_edge", edge)
 	mat.set_shader_parameter("key_yaw", 0.7)
+	for param_name in shader_params:
+		mat.set_shader_parameter(param_name, shader_params[param_name])
 	return mat
 
 
