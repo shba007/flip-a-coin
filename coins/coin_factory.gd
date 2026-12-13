@@ -151,16 +151,16 @@ static func _add_face_surface(mesh: ArrayMesh, is_heads: bool, mat: Material) ->
 
 			if r0 == 0.0:
 				if is_heads:
-					_emit_tri(st, p00, p11, p01, n00, n11, n01, uv00, uv11, uv01)
-				else:
 					_emit_tri(st, p00, p01, p11, n00, n01, n11, uv00, uv01, uv11)
+				else:
+					_emit_tri(st, p00, p11, p01, n00, n11, n01, uv00, uv11, uv01)
 			else:
 				if is_heads:
-					_emit_tri(st, p00, p10, p11, n00, n10, n11, uv00, uv10, uv11)
-					_emit_tri(st, p00, p11, p01, n00, n11, n01, uv00, uv11, uv01)
-				else:
 					_emit_tri(st, p00, p11, p10, n00, n11, n10, uv00, uv11, uv10)
 					_emit_tri(st, p00, p01, p11, n00, n01, n11, uv00, uv01, uv11)
+				else:
+					_emit_tri(st, p00, p10, p11, n00, n10, n11, uv00, uv10, uv11)
+					_emit_tri(st, p00, p11, p01, n00, n11, n01, uv00, uv11, uv01)
 
 	st.commit(mesh)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
