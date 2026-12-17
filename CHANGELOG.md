@@ -1,6 +1,19 @@
 # Changelog
 
 
+## v1.1.2
+
+
+### 🏡 Chore
+
+- Updated assets ([74663a7](https://github.com/shba007/flip-a-coin/commit/74663a7))
+- Apply code fixes [skip ci] ([8b7ed9a](https://github.com/shba007/flip-a-coin/commit/8b7ed9a))
+
+### ❤️ Contributors
+
+- Shba007 ([@shba007](https://github.com/shba007))
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v1.1.1
 
 [compare changes](https://github.com/shba007/flip-a-coin/compare/v1.1.0...v1.1.1)
