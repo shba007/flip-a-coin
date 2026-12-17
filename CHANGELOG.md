@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v1.1.1
+
+[compare changes](https://github.com/shba007/flip-a-coin/compare/v1.1.0...v1.1.1)
+
+### 🩹 Fixes
+
+- Updated package name ([42f38bb](https://github.com/shba007/flip-a-coin/commit/42f38bb))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v1.1.0
 
 [compare changes](https://github.com/shba007/flip-a-coin/compare/v1.0.2...v1.1.0)
