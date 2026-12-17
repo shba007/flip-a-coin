@@ -22,3 +22,6 @@ mono_crash.*.json
 addons/*/linux
 addons/*/macos
 addons/*/win64
+
+keystore.properties
+release-keystore.jks

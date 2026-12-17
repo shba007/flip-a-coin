@@ -67,6 +67,7 @@ jobs:
           godot_executable_download_url: https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
           godot_export_templates_download_url: https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
           relative_project_path: ./
+          presets_to_export: "Web,Windows Desktop,Linux,Android"
 
       # - name: ✅ Test Code
       #   run: bun run test

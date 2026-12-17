@@ -71,12 +71,26 @@ jobs:
           cache: true
           verbose: true
           relative_export_path: dist
+          presets_to_export: "Web,Windows Desktop,Linux,Android"
 
-      - name: 📦 Package & Upload Desktop + Android APK to Release
+      - name: 🤖 Export Play Store AAB
+        run: |
+          TPL_DIR="$HOME/.local/share/godot/export_templates/4.8.stable"
+          GODOT_BIN=$(find "$HOME/.local/share/godot/godot_executable" -type f -name "Godot*" | head -n 1)
+          if [ -f "${TPL_DIR}/android_source.zip" ] && [ -n "${GODOT_BIN}" ]; then
+            mkdir -p android/build dist/AndroidPlayStore
+            unzip -oq "${TPL_DIR}/android_source.zip" -d android/build
+            chmod +x android/build/gradlew || true
+            "${GODOT_BIN}" --headless --export-release "Android Play Store" dist/AndroidPlayStore/flip-a-coin.aab
+          fi
+
+      - name: 📦 Package & Upload Desktop + Android APK/AAB to Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          cp public/privacy.html dist/Web/privacy.html
           test -f dist/Web/index.html
+          test -f dist/Web/privacy.html
           test -f "dist/Windows Desktop/flip-a-coin.exe"
           test -f dist/Linux/flip-a-coin.x86_64
           test -f dist/Android/flip-a-coin.apk
@@ -84,6 +98,9 @@ jobs:
           (cd "dist/Windows Desktop" && zip -r ../../release-assets/flip-a-coin-windows-x64.zip .)
           (cd dist/Linux && tar -czf ../../release-assets/flip-a-coin-linux-x64.tar.gz .)
           cp dist/Android/flip-a-coin.apk release-assets/flip-a-coin-android.apk
+          if [ -f dist/AndroidPlayStore/flip-a-coin.aab ]; then
+            cp dist/AndroidPlayStore/flip-a-coin.aab release-assets/flip-a-coin-playstore.aab
+          fi
           gh release upload "${{ github.ref_name }}" release-assets/* --clobber
 
       - name: ⚙️ Setup Pages

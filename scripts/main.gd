@@ -14,6 +14,7 @@ const SWIPE_SWITCH_PX := 56.0
 @onready var camera: Camera3D = $Camera3D
 @onready var audio: AudioStreamPlayer = $CoinAudio
 @onready var table_mesh: MeshInstance3D = $TableMesh
+@onready var bottom_bar: VBoxContainer = $HUD/BottomBar
 @onready var result_label: Label = $HUD/BottomBar/ResultLabel
 @onready var hint_label: Label = $HUD/BottomBar/HintLabel
 
@@ -88,6 +89,15 @@ func _update_camera_framing() -> void:
 	var landscape_dist := 8.4
 	var portrait_dist := 6.05 / maxf(aspect, 0.35)
 	_base_cam_dist = landscape_dist if aspect >= 1.0 else maxf(landscape_dist, portrait_dist)
+
+	var is_portrait := aspect < 1.0
+	if result_label and result_label.label_settings:
+		result_label.label_settings.font_size = 38 if is_portrait else 26
+	if hint_label:
+		hint_label.add_theme_font_size_override("font_size", 20 if is_portrait else 16)
+	if bottom_bar:
+		bottom_bar.offset_bottom = -56.0 if is_portrait else -32.0
+		bottom_bar.offset_top = -156.0 if is_portrait else -112.0
 
 
 func _top_down_cam_pos() -> Vector3:

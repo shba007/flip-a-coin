@@ -8,8 +8,8 @@ const RIM_INNER := 0.885
 const COLLAR_INNER := 0.842
 const BEVEL_WIDTH := 0.044
 const FACE_RECESS := 0.015
-const SEGMENTS := 256
-const REED_COUNT := 160
+const SEGMENTS := 128
+const REED_COUNT := 120
 
 const DEFAULT_SHADER_PATH := "res://coins/swyftx/coin.gdshader"
 const DEFAULT_SHADER := preload("res://coins/swyftx/coin.gdshader")
@@ -29,12 +29,20 @@ static func build_coin(target_mesh: MeshInstance3D, design: Dictionary = {}) -> 
 			shader = loaded
 		else:
 			push_warning("Coin shader not found: %s" % shader_path)
-	var mesh := ArrayMesh.new()
 
 	var heads_mat := _create_coin_material(shader, true, false, shader_params)
 	var tails_mat := _create_coin_material(shader, false, false, shader_params)
 	var edge_mat := _create_coin_material(shader, true, true, shader_params)
 
+	# Reuse existing procedural ArrayMesh geometry when switching designs to avoid stutter on mobile
+	if target_mesh.mesh is ArrayMesh and target_mesh.mesh.get_surface_count() == 3:
+		var existing := target_mesh.mesh as ArrayMesh
+		existing.surface_set_material(0, heads_mat)
+		existing.surface_set_material(1, tails_mat)
+		existing.surface_set_material(2, edge_mat)
+		return [heads_mat, tails_mat, edge_mat]
+
+	var mesh := ArrayMesh.new()
 	_add_face_surface(mesh, true, heads_mat)
 	_add_face_surface(mesh, false, tails_mat)
 	_add_milled_edge_surface(mesh, edge_mat)

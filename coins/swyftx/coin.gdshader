@@ -644,11 +644,11 @@ void fragment() {
 
 
 
-		// Emblem SDF & smooth gradient
+		// Emblem SDF & smooth gradient (early-out outside r < 0.58 and skip gradient when off the bevel)
 
 		vec2 ep = vec2(u, -v);
 
-		float d0 = eval_emblem_sdf(ep, is_heads);
+		float d0 = (r < 0.58) ? eval_emblem_sdf(ep, is_heads) : (r - 0.52);
 
 		float d_aa = max(fwidth(d0), 0.0015) * 1.25;
 
@@ -656,19 +656,23 @@ void fragment() {
 
 
 
-		float eps = 0.004;
-
-		float gx = (eval_emblem_sdf(ep + vec2(eps, 0.0), is_heads) - eval_emblem_sdf(ep - vec2(eps, 0.0), is_heads)) / (2.0 * eps);
-
-		float gy = (eval_emblem_sdf(ep + vec2(0.0, eps), is_heads) - eval_emblem_sdf(ep - vec2(0.0, eps), is_heads)) / (2.0 * eps);
-
-		vec2 g_dir = normalize(vec2(gx, gy) + vec2(1e-6));
-
-
-
 		// Crisp 3D beveled edge + glossy dome across the emblem
 
 		float bevel_band = (1.0 - smoothstep(0.0, 0.034, -d0)) * emblem_mask;
+
+		vec2 g_dir = vec2(0.0);
+
+		if (bevel_band > 0.001) {
+
+			float eps = 0.004;
+
+			float gx = (eval_emblem_sdf(ep + vec2(eps, 0.0), is_heads) - d0) / eps;
+
+			float gy = (eval_emblem_sdf(ep + vec2(0.0, eps), is_heads) - d0) / eps;
+
+			g_dir = normalize(vec2(gx, gy) + vec2(1e-6));
+
+		}
 
 		vec2 emblem_slope = g_dir * bevel_band * 0.72 + vec2(u, -v) * emblem_mask * 0.22;
 

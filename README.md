@@ -5,7 +5,7 @@
 <h1 align="center">Flip a Coin</h1>
 
 <p align="center">
-  <strong>A minimalist 3D sterling-silver coin toss experience for Web, Desktop, and Mobile — built in pure Godot 4.8.</strong>
+  <strong>A minimalist 3D coin toss experience featuring 8 collectible bullion coins for Web, Desktop, and Mobile — built in pure Godot 4.8.</strong>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 
 ### Features
 
-- **Procedural 3D Sterling Silver Coin** — Generated at runtime (`ArrayMesh`) with a 180-segment reeded rim, multi-step beveled lip, and 768×768 anti-aliased PBR normal/roughness maps (`HEADS` V-Crest & `TAILS` Compass Star).
+- **8 Procedural 3D Bullion Coins** — Generated at runtime (`ArrayMesh`) with a 160-reed milled rim, rounded bevel, 45° diamond knurling, and custom Heads/Tails SDF emblems (**Swyftx**, **Bitcoin**, **Ethereum**, **Solana**, **XRP**, **Tether**, **Cardano**, and **Tron**).
 - **Cinematic Camera & 4-Point Rim Glint** — Starts top-down over a radial spotlight table, sweeps to a 3/4 side hero angle at the apex with a custom additive star-glint shader, and returns top-down as the coin settles.
 - **Device-Adaptive Hold & Release** — Touch & swipe-up hold/release on mobile/mobile-web; Left-Click or `Space` hold/release on desktop/desktop-web (with quick-tap fallback and mobile haptics).
 - **Zero-Asset Procedural Audio** — Synthesizes metallic coin-flick harmonics and 3-tap table bounce clinks via `AudioStreamGenerator`.
@@ -28,8 +28,8 @@
 
 | Platform | Action |
 | :--- | :--- |
-| **Desktop / Web (Desktop)** | Hold **Left-Click** or **`Space`** to charge, release to flip |
-| **Mobile / Web (Mobile)** | **Touch & Hold** (optionally swipe up for extra power), release to flip |
+| **Desktop / Web (Desktop)** | Hold **Left-Click** or **`Space`** to charge, release to flip · **Drag Left/Right** or **`←` / `→`** to switch coins |
+| **Mobile / Web (Mobile)** | **Touch & Hold** (optionally swipe up for extra power), release to flip · **Swipe Left/Right** to switch coins |
 
 ---
 
