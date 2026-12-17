@@ -1,6 +1,18 @@
 # Changelog
 
 
+## v1.1.3
+
+[compare changes](https://github.com/shba007/flip-a-coin/compare/v1.1.2...v1.1.3)
+
+### 🩹 Fixes
+
+- Cd issues ([7914be2](https://github.com/shba007/flip-a-coin/commit/7914be2))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v1.1.2
 
 
