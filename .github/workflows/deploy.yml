@@ -37,6 +37,10 @@ jobs:
           java-version: '17'
 
       - name: 🤖 Configure Preinstalled Android SDK & Keystore
+        env:
+          ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           ANDROID_SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "ANDROID_HOME=${ANDROID_SDK}" >> "${GITHUB_ENV}"
@@ -46,10 +50,21 @@ jobs:
           "${SDKMANAGER}" --sdk_root="${ANDROID_SDK}" "platform-tools" "build-tools;35.0.0"
 
           mkdir -p ~/.config/godot
-          keytool -genkey -v -keystore /tmp/flip-a-coin-release.keystore \
-            -storepass flipacoin_release -alias flipacoin -keypass flipacoin_release \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=FlipACoin,O=shba007,C=US"
+          KEY_ALIAS="${ANDROID_KEY_ALIAS:-flipacoin}"
+          KEY_PASS="${ANDROID_KEY_PASSWORD:-flipacoin_release}"
+          if [ -n "${ANDROID_KEY_BASE64}" ]; then
+            echo "${ANDROID_KEY_BASE64}" | base64 -d > /tmp/flip-a-coin-release.keystore
+          else
+            keytool -genkey -v -keystore /tmp/flip-a-coin-release.keystore \
+              -storepass "${KEY_PASS}" -alias "${KEY_ALIAS}" -keypass "${KEY_PASS}" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=FlipACoin,O=shba007,C=US"
+          fi
+          sed -i "s|keystore/release_user=\"flipacoin\"|keystore/release_user=\"${KEY_ALIAS}\"|g" export_presets.cfg
+          sed -i "s|keystore/release_password=\"flipacoin_release\"|keystore/release_password=\"${KEY_PASS}\"|g" export_presets.cfg
+          sed -i "s|keystore/debug_user=\"flipacoin\"|keystore/debug_user=\"${KEY_ALIAS}\"|g" export_presets.cfg
+          sed -i "s|keystore/debug_password=\"flipacoin_release\"|keystore/debug_password=\"${KEY_PASS}\"|g" export_presets.cfg
+
           cat <<EOF > ~/.config/godot/editor_settings-4.tres
           [gd_resource type="EditorSettings" format=3]
 
@@ -57,8 +72,8 @@ jobs:
           export/android/android_sdk_path = "${ANDROID_SDK}"
           export/android/java_sdk_path = "${JAVA_HOME}"
           export/android/debug_keystore = "/tmp/flip-a-coin-release.keystore"
-          export/android/debug_keystore_user = "flipacoin"
-          export/android/debug_keystore_pass = "flipacoin_release"
+          export/android/debug_keystore_user = "${KEY_ALIAS}"
+          export/android/debug_keystore_pass = "${KEY_PASS}"
           EOF
 
       - name: 🛠️ Setup Godot & Export (Web, Windows, Linux, Android)
@@ -75,12 +90,11 @@ jobs:
 
       - name: 🤖 Export Play Store AAB
         run: |
-          TPL_DIR="$HOME/.local/share/godot/export_templates/4.8.stable"
           GODOT_BIN=$(find "$HOME/.local/share/godot/godot_executable" -type f -name "Godot*" | head -n 1)
-          if [ -f "${TPL_DIR}/android_source.zip" ] && [ -n "${GODOT_BIN}" ]; then
-            mkdir -p android/build dist/AndroidPlayStore
-            unzip -oq "${TPL_DIR}/android_source.zip" -d android/build
-            chmod +x android/build/gradlew || true
+          if [ -n "${GODOT_BIN}" ]; then
+            touch dist/.gdignore
+            rm -rf android/build
+            mkdir -p dist/AndroidPlayStore
             "${GODOT_BIN}" --headless --export-release "Android Play Store" dist/AndroidPlayStore/flip-a-coin.aab
           fi
 

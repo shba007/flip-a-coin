@@ -5,6 +5,8 @@
 
 # Godot dev/build outputs
 dist
+*.jks
+*.keystore
 
 # Godot-specific ignores
 .import/
