@@ -83,10 +83,16 @@ jobs:
           presets_to_export: "Web,Windows Desktop,Linux,Android"
 
       - name: ✅ Syntax check (headless)
+        timeout-minutes: 2
         run: |
           GODOT_BIN=$(find "$HOME/.local/share/godot/godot_executable" -type f -name "Godot*" | head -n 1)
           if [ -n "${GODOT_BIN}" ]; then
-            "${GODOT_BIN}" --headless --check-only --path .
+            for script in scripts/*.gd coins/*.gd; do
+              echo "Checking res://${script}"
+              timeout 60 "${GODOT_BIN}" --headless --path . --check-only --script "res://${script}" --quit
+            done
+            echo "Running headless boot smoke check"
+            timeout 60 "${GODOT_BIN}" --headless --path . --quit-after 5
           else
             echo "::warning::Godot binary not found; skipping headless syntax check."
           fi
