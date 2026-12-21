@@ -118,12 +118,12 @@ jobs:
           test -f dist/Web/index.html
           test -f dist/Web/privacy.html
           test -f dist/Web/404.html
-          test -f dist/Windows/flip-a-coin.exe
+          test -f "dist/Windows Desktop/flip-a-coin.exe"
           test -f dist/Linux/flip-a-coin.x86_64
           test -f dist/Android/flip-a-coin.apk
           test -f dist/AndroidPlayStore/flip-a-coin.aab
           mkdir -p release-assets
-          (cd dist/Windows && zip -r ../../release-assets/flip-a-coin-windows-x64.zip .)
+          (cd "dist/Windows Desktop" && zip -r ../../release-assets/flip-a-coin-windows-x64.zip .)
           (cd dist/Linux && tar -czf ../../release-assets/flip-a-coin-linux-x64.tar.gz .)
           cp dist/Android/flip-a-coin.apk release-assets/flip-a-coin-android.apk
           cp dist/AndroidPlayStore/flip-a-coin.aab release-assets/flip-a-coin-playstore.aab
