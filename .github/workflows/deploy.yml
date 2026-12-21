@@ -61,12 +61,16 @@ jobs:
           KEY_PASS="${ANDROID_KEY_PASSWORD}"
           KEYSTORE_PATH="/tmp/flip-a-coin-release.keystore"
           echo "${ANDROID_KEY_BASE64}" | base64 -d > "${KEYSTORE_PATH}"
-          sed -i "s|^keystore/debug=.*|keystore/debug=\"${KEYSTORE_PATH}\"|g" export_presets.cfg
-          sed -i "s|^keystore/debug_user=.*|keystore/debug_user=\"${KEY_ALIAS}\"|g" export_presets.cfg
-          sed -i "s|^keystore/debug_password=.*|keystore/debug_password=\"${KEY_PASS}\"|g" export_presets.cfg
-          sed -i "s|^keystore/release=.*|keystore/release=\"${KEYSTORE_PATH}\"|g" export_presets.cfg
-          sed -i "s|^keystore/release_user=.*|keystore/release_user=\"${KEY_ALIAS}\"|g" export_presets.cfg
-          sed -i "s|^keystore/release_password=.*|keystore/release_password=\"${KEY_PASS}\"|g" export_presets.cfg
+          # Pass signing credentials via Godot's official environment variables
+          # (Godot 4.x ignores passwords written directly into export_presets.cfg).
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=${KEYSTORE_PATH}"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=${KEY_ALIAS}"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=${KEY_PASS}"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=${KEYSTORE_PATH}"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=${KEY_ALIAS}"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=${KEY_PASS}"
+          } >> "${GITHUB_ENV}"
           sed -i "s|^version/code=.*|version/code=${{ github.run_number }}|g" export_presets.cfg
 
           cat <<EOF > ~/.config/godot/editor_settings-4.tres

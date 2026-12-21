@@ -48,16 +48,21 @@ jobs:
           mkdir -p ~/.config/godot
           # CI-only throwaway key for sanity exports. Release builds (deploy.yml)
           # require real signing secrets and never use this key.
-          keytool -genkey -v -keystore /tmp/flip-a-coin-release.keystore \
+          KEYSTORE_PATH="/tmp/flip-a-coin-release.keystore"
+          keytool -genkey -v -keystore "${KEYSTORE_PATH}" \
             -storepass flipacoin_release -alias flipacoin -keypass flipacoin_release \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=FlipACoin,O=shba007,C=US"
-          sed -i 's|^keystore/debug=.*|keystore/debug="/tmp/flip-a-coin-release.keystore"|g' export_presets.cfg
-          sed -i 's|^keystore/debug_user=.*|keystore/debug_user="flipacoin"|g' export_presets.cfg
-          sed -i 's|^keystore/debug_password=.*|keystore/debug_password="flipacoin_release"|g' export_presets.cfg
-          sed -i 's|^keystore/release=.*|keystore/release="/tmp/flip-a-coin-release.keystore"|g' export_presets.cfg
-          sed -i 's|^keystore/release_user=.*|keystore/release_user="flipacoin"|g' export_presets.cfg
-          sed -i 's|^keystore/release_password=.*|keystore/release_password="flipacoin_release"|g' export_presets.cfg
+          # Pass signing credentials via Godot's official environment variables
+          # so export_presets.cfg never gets modified or committed with key data.
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=${KEYSTORE_PATH}"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=flipacoin"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=flipacoin_release"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=${KEYSTORE_PATH}"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=flipacoin"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=flipacoin_release"
+          } >> "${GITHUB_ENV}"
           cat <<EOF > ~/.config/godot/editor_settings-4.tres
           [gd_resource type="EditorSettings" format=3]
 
@@ -89,8 +94,6 @@ jobs:
       - name: 🏷️ Bump Version
         id: bump_version
         run: |
-          # Restore export_presets.cfg so CI-only keystore paths are never committed to the release PR.
-          git checkout -- export_presets.cfg
           rm -f CHANGELOG.md
           bunx changelogen@latest --bump
           CHLOG=$(cat CHANGELOG.md)
