@@ -8,5 +8,10 @@
     "type": "git",
     "url": "git+https://github.com/shba007/flip-a-coin.git"
   },
-  "private": true
+  "private": true,
+  "scripts": {
+    "check": "godot --headless --check-only --path .",
+    "test": "godot --headless --path . --quit-after 5",
+    "lint": "godot --headless --check-only --path ."
+  }
 }

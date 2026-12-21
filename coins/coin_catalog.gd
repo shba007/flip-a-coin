@@ -3,10 +3,7 @@ extends RefCounted
 
 ## Add new coin designs here.
 ## Each design lives under res://coins/<id>/ or configures the shared bullion shader.
-##
-## Supported entry types:
-##   - "procedural": uses CoinFactory + `shader_path` (optional `shader_params`).
-##   - "scene":      instances a PackedScene (.glb / .tscn) at `scene_path` under CoinPivot.
+## All entries are procedural: CoinFactory + `shader_path` (optional `shader_params`).
 const SHARED_BULLION_SHADER := "res://coins/swyftx/coin.gdshader"
 
 const DESIGNS: Array[Dictionary] = [

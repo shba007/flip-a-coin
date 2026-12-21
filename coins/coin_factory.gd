@@ -14,25 +14,36 @@ const REED_COUNT := 120
 const DEFAULT_SHADER_PATH := "res://coins/swyftx/coin.gdshader"
 const DEFAULT_SHADER := preload("res://coins/swyftx/coin.gdshader")
 
-
-static func build_silver_coin(target_mesh: MeshInstance3D) -> Array[ShaderMaterial]:
-	return build_coin(target_mesh)
+static var _material_cache: Dictionary = {}
 
 
 static func build_coin(target_mesh: MeshInstance3D, design: Dictionary = {}) -> Array[ShaderMaterial]:
 	var shader_params: Dictionary = design.get("shader_params", {})
 	var shader_path: String = str(design.get("shader_path", DEFAULT_SHADER_PATH))
-	var shader: Shader = DEFAULT_SHADER
-	if shader_path != DEFAULT_SHADER_PATH:
-		var loaded := load(shader_path) as Shader
-		if loaded:
-			shader = loaded
-		else:
-			push_warning("Coin shader not found: %s" % shader_path)
+	var cache_key: String = str(design.get("id", "default"))
 
-	var heads_mat := _create_coin_material(shader, true, false, shader_params)
-	var tails_mat := _create_coin_material(shader, false, false, shader_params)
-	var edge_mat := _create_coin_material(shader, true, true, shader_params)
+	var mats: Array[ShaderMaterial]
+	if _material_cache.has(cache_key):
+		mats = _material_cache[cache_key]
+	else:
+		var shader: Shader = DEFAULT_SHADER
+		if shader_path != DEFAULT_SHADER_PATH:
+			var loaded := load(shader_path) as Shader
+			if loaded:
+				shader = loaded
+			else:
+				push_warning("Coin shader not found: %s" % shader_path)
+
+		mats = [
+			_create_coin_material(shader, true, false, shader_params),
+			_create_coin_material(shader, false, false, shader_params),
+			_create_coin_material(shader, true, true, shader_params),
+		]
+		_material_cache[cache_key] = mats
+
+	var heads_mat := mats[0]
+	var tails_mat := mats[1]
+	var edge_mat := mats[2]
 
 	# Reuse existing procedural ArrayMesh geometry when switching designs to avoid stutter on mobile
 	if target_mesh.mesh is ArrayMesh and target_mesh.mesh.get_surface_count() == 3:
@@ -40,7 +51,7 @@ static func build_coin(target_mesh: MeshInstance3D, design: Dictionary = {}) -> 
 		existing.surface_set_material(0, heads_mat)
 		existing.surface_set_material(1, tails_mat)
 		existing.surface_set_material(2, edge_mat)
-		return [heads_mat, tails_mat, edge_mat]
+		return mats
 
 	var mesh := ArrayMesh.new()
 	_add_face_surface(mesh, true, heads_mat)
@@ -48,7 +59,7 @@ static func build_coin(target_mesh: MeshInstance3D, design: Dictionary = {}) -> 
 	_add_milled_edge_surface(mesh, edge_mat)
 
 	target_mesh.mesh = mesh
-	return [heads_mat, tails_mat, edge_mat]
+	return mats
 
 
 static func _create_coin_material(shader: Shader, heads: bool, edge: bool, shader_params: Dictionary = {}) -> ShaderMaterial:
@@ -170,6 +181,7 @@ static func _add_face_surface(mesh: ArrayMesh, is_heads: bool, mat: Material) ->
 					_emit_tri(st, p00, p10, p11, n00, n10, n11, uv00, uv10, uv11)
 					_emit_tri(st, p00, p11, p01, n00, n11, n01, uv00, uv11, uv01)
 
+	st.index()
 	st.commit(mesh)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 
@@ -210,6 +222,7 @@ static func _add_milled_edge_surface(mesh: ArrayMesh, mat: Material) -> void:
 		_emit_tri(st, p_top0, p_bot0, p_bot1, n0, n0, n1, Vector2(u0, 0.0), Vector2(u0, 1.0), Vector2(u1, 1.0))
 		_emit_tri(st, p_top0, p_bot1, p_top1, n0, n1, n1, Vector2(u0, 0.0), Vector2(u1, 1.0), Vector2(u1, 0.0))
 
+	st.index()
 	st.commit(mesh)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 

@@ -19,6 +19,10 @@ All 3D rendering, animations, and procedural sound synthesis run 100% locally on
 
 Because no data is collected, the app complies with COPPA and GDPR-K.
 
+## Changes to This Policy
+
+If this policy is ever updated, the revised version will be posted here with an updated effective date.
+
 ## Contact
 
 - Email: `shirsendu2001@gmail.com`

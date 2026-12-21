@@ -27,4 +27,6 @@ jobs:
       - name: 📝 Create Release Note
         run: bunx changelogen@latest gh release
         env:
+          # Uses GH_PAT intentionally so publishing the release triggers deploy.yml
+          # (releases created with GITHUB_TOKEN do not trigger downstream workflows).
           GITHUB_TOKEN: ${{secrets.GH_PAT}}

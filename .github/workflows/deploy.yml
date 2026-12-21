@@ -50,20 +50,24 @@ jobs:
           "${SDKMANAGER}" --sdk_root="${ANDROID_SDK}" "platform-tools" "build-tools;35.0.0"
 
           mkdir -p ~/.config/godot
-          KEY_ALIAS="${ANDROID_KEY_ALIAS:-flipacoin}"
-          KEY_PASS="${ANDROID_KEY_PASSWORD:-flipacoin_release}"
-          if [ -n "${ANDROID_KEY_BASE64}" ]; then
-            echo "${ANDROID_KEY_BASE64}" | base64 -d > /tmp/flip-a-coin-release.keystore
-          else
-            keytool -genkey -v -keystore /tmp/flip-a-coin-release.keystore \
-              -storepass "${KEY_PASS}" -alias "${KEY_ALIAS}" -keypass "${KEY_PASS}" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=FlipACoin,O=shba007,C=US"
+          # Release signing is mandatory: refuse to build with a throwaway key.
+          # ANDROID_KEY_BASE64 / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD must be
+          # configured as repository secrets before publishing a release.
+          if [ -z "${ANDROID_KEY_BASE64}" ] || [ -z "${ANDROID_KEY_ALIAS}" ] || [ -z "${ANDROID_KEY_PASSWORD}" ]; then
+            echo "::error::Release signing secrets are missing (ANDROID_KEY_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Refusing to build unsigned/throwaway-signed artifacts."
+            exit 1
           fi
-          sed -i "s|keystore/release_user=\"flipacoin\"|keystore/release_user=\"${KEY_ALIAS}\"|g" export_presets.cfg
-          sed -i "s|keystore/release_password=\"flipacoin_release\"|keystore/release_password=\"${KEY_PASS}\"|g" export_presets.cfg
-          sed -i "s|keystore/debug_user=\"flipacoin\"|keystore/debug_user=\"${KEY_ALIAS}\"|g" export_presets.cfg
-          sed -i "s|keystore/debug_password=\"flipacoin_release\"|keystore/debug_password=\"${KEY_PASS}\"|g" export_presets.cfg
+          KEY_ALIAS="${ANDROID_KEY_ALIAS}"
+          KEY_PASS="${ANDROID_KEY_PASSWORD}"
+          KEYSTORE_PATH="/tmp/flip-a-coin-release.keystore"
+          echo "${ANDROID_KEY_BASE64}" | base64 -d > "${KEYSTORE_PATH}"
+          sed -i "s|^keystore/debug=.*|keystore/debug=\"${KEYSTORE_PATH}\"|g" export_presets.cfg
+          sed -i "s|^keystore/debug_user=.*|keystore/debug_user=\"${KEY_ALIAS}\"|g" export_presets.cfg
+          sed -i "s|^keystore/debug_password=.*|keystore/debug_password=\"${KEY_PASS}\"|g" export_presets.cfg
+          sed -i "s|^keystore/release=.*|keystore/release=\"${KEYSTORE_PATH}\"|g" export_presets.cfg
+          sed -i "s|^keystore/release_user=.*|keystore/release_user=\"${KEY_ALIAS}\"|g" export_presets.cfg
+          sed -i "s|^keystore/release_password=.*|keystore/release_password=\"${KEY_PASS}\"|g" export_presets.cfg
+          sed -i "s|^version/code=.*|version/code=${{ github.run_number }}|g" export_presets.cfg
 
           cat <<EOF > ~/.config/godot/editor_settings-4.tres
           [gd_resource type="EditorSettings" format=3]
@@ -91,30 +95,34 @@ jobs:
       - name: 🤖 Export Play Store AAB
         run: |
           GODOT_BIN=$(find "$HOME/.local/share/godot/godot_executable" -type f -name "Godot*" | head -n 1)
-          if [ -n "${GODOT_BIN}" ]; then
-            touch dist/.gdignore
-            rm -rf android/build
-            mkdir -p dist/AndroidPlayStore
-            "${GODOT_BIN}" --headless --export-release "Android Play Store" dist/AndroidPlayStore/flip-a-coin.aab
+          if [ -z "${GODOT_BIN}" ]; then
+            echo "::error::Godot binary not found under \$HOME/.local/share/godot/godot_executable; cannot export Play Store AAB."
+            exit 1
           fi
+          touch dist/.gdignore
+          rm -rf android/build
+          mkdir -p dist/AndroidPlayStore
+          "${GODOT_BIN}" --headless --export-release "Android Play Store" dist/AndroidPlayStore/flip-a-coin.aab
+          test -f dist/AndroidPlayStore/flip-a-coin.aab
 
       - name: 📦 Package & Upload Desktop + Android APK/AAB to Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cp public/privacy.html dist/Web/privacy.html
+          cp public/404.html dist/Web/404.html
           test -f dist/Web/index.html
           test -f dist/Web/privacy.html
-          test -f "dist/Windows Desktop/flip-a-coin.exe"
+          test -f dist/Web/404.html
+          test -f dist/Windows/flip-a-coin.exe
           test -f dist/Linux/flip-a-coin.x86_64
           test -f dist/Android/flip-a-coin.apk
+          test -f dist/AndroidPlayStore/flip-a-coin.aab
           mkdir -p release-assets
-          (cd "dist/Windows Desktop" && zip -r ../../release-assets/flip-a-coin-windows-x64.zip .)
+          (cd dist/Windows && zip -r ../../release-assets/flip-a-coin-windows-x64.zip .)
           (cd dist/Linux && tar -czf ../../release-assets/flip-a-coin-linux-x64.tar.gz .)
           cp dist/Android/flip-a-coin.apk release-assets/flip-a-coin-android.apk
-          if [ -f dist/AndroidPlayStore/flip-a-coin.aab ]; then
-            cp dist/AndroidPlayStore/flip-a-coin.aab release-assets/flip-a-coin-playstore.aab
-          fi
+          cp dist/AndroidPlayStore/flip-a-coin.aab release-assets/flip-a-coin-playstore.aab
           gh release upload "${{ github.ref_name }}" release-assets/* --clobber
 
       - name: ⚙️ Setup Pages

@@ -235,6 +235,17 @@ float sd_solana(vec2 p) {
 	return d;
 }
 
+// 4. XRP (crossed chevron "X")
+float sd_xrp(vec2 p) {
+	vec2 ap = vec2(abs(p.x), abs(p.y));
+	// Upper and lower curved arms meeting near the center with a clean gap
+	float d_arm = sd_segment(ap, vec2(0.08, 0.09), vec2(0.35, 0.36)) - 0.038;
+	float d_cup = abs(length(vec2(p.x, ap.y - 0.21)) - 0.14) - 0.038;
+	d_cup = max(d_cup, ap.y - 0.16);
+	float d_bar_cap = length(ap - vec2(0.35, 0.36)) - 0.038;
+	return min(min(d_arm, d_cup), d_bar_cap);
+}
+
 // 5. Tether (USDT)
 float sd_tether(vec2 p) {
 	float d_bar = sd_box(p - vec2(0.0, 0.24), vec2(0.30, 0.056)) - 0.012;
@@ -383,7 +394,7 @@ float eval_emblem_sdf(vec2 ep, bool heads) {
 	if (emblem_id == 1) return heads ? sd_bitcoin(ep) : sd_bitcoin_tails(ep);
 	if (emblem_id == 2) return heads ? sd_ethereum(ep) : sd_ethereum_tails(ep);
 	if (emblem_id == 3) return heads ? sd_solana(ep) : sd_solana_tails(ep);
-	if (emblem_id == 4) return heads ? sd_reverse_emblem(ep) : sd_xrp_tails(ep);
+	if (emblem_id == 4) return heads ? sd_xrp(ep) : sd_xrp_tails(ep);
 	if (emblem_id == 5) return heads ? sd_tether(ep) : sd_tether_tails(ep);
 	if (emblem_id == 6) return heads ? sd_cardano(ep) : sd_cardano_tails(ep);
 	if (emblem_id == 7) return heads ? sd_tron(ep) : sd_tron_tails(ep);
@@ -592,13 +603,13 @@ void fragment() {
 
 		float ang = atan(v_local_pos.z, v_local_pos.x);
 
-		float ang_fw = fwidth(ang * 160.0);
+		float ang_fw = fwidth(ang * 120.0);
 
 		float reed_aa = 1.0 - smoothstep(1.2, 3.2, ang_fw);
 
-		float reed_wave = cos(ang * 160.0) * reed_aa;
+		float reed_wave = cos(ang * 120.0) * reed_aa;
 
-		float reed_slope = -sin(ang * 160.0) * 0.50 * reed_aa;
+		float reed_slope = -sin(ang * 120.0) * 0.50 * reed_aa;
 
 
 
@@ -767,4 +778,3 @@ void fragment() {
 	}
 
 }
-

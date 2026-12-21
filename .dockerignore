@@ -5,7 +5,18 @@
 
 # Godot dev/build outputs
 dist
+.godot/
 addons
+
+# Signing secrets & local keystores
+*.jks
+*.keystore
+keystore.properties
+
+# Non-runtime store/preview media
+public/*.mp4
+public/*.gif
+public/playstore-*.png
 
 # Env files
 .env*

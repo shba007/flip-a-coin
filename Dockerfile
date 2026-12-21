@@ -26,11 +26,11 @@ COPY . .
 ENV XDG_RUNTIME_DIR=/tmp
 
 RUN mkdir -p dist/Web
-RUN godot --headless --export-release "Web" dist/Web/index.html && cp public/privacy.html dist/Web/privacy.html
+RUN godot --headless --export-release "Web" dist/Web/index.html && cp public/privacy.html dist/Web/privacy.html && cp public/404.html dist/Web/404.html
 
 FROM nginx:alpine AS runner
 
-ARG VERSION
+ARG VERSION=1.1.3
 
 ENV APP_VERSION=$VERSION
 

@@ -30,12 +30,10 @@ var _touch_start_pos: Vector2 = Vector2.ZERO
 var _swipe_boost: float = 0.0
 var _swipe_switched: bool = false
 var _charge: float = 0.0
-var _idle_time: float = 0.0
 
 # Coin design catalog
 var _design_index: int = 0
 var _switching_design: bool = false
-var _custom_coin_node: Node3D = null
 var _label_tween: Tween = null
 
 # Flip animation (matched frame-by-frame to preview)
@@ -54,6 +52,7 @@ var _settle_duration: float = 0.35
 
 # Camera framing
 var _base_cam_dist: float = 8.4
+var _launch_fov: float = 38.0
 var _cam_pos_smooth: Vector3 = Vector3.ZERO
 var _cam_look_smooth: Vector3 = Vector3.ZERO
 
@@ -63,6 +62,7 @@ var _table_mat: ShaderMaterial
 
 
 func _ready() -> void:
+	randomize()
 	_apply_coin_design(_design_index, false)
 	_glint_mat = rim_glint.get_active_material(0) as ShaderMaterial
 	_table_mat = table_mesh.get_active_material(0) as ShaderMaterial
@@ -88,7 +88,9 @@ func _update_camera_framing() -> void:
 	var aspect := vp_size.x / vp_size.y
 	var landscape_dist := 8.4
 	var portrait_dist := 6.05 / maxf(aspect, 0.35)
-	_base_cam_dist = landscape_dist if aspect >= 1.0 else maxf(landscape_dist, portrait_dist)
+	# Portrait uses the (smaller) portrait distance so the coin can be framed
+	# closer on tall screens; landscape keeps the wider framing distance.
+	_base_cam_dist = landscape_dist if aspect >= 1.0 else portrait_dist
 
 	var is_portrait := aspect < 1.0
 	if result_label and result_label.label_settings:
@@ -109,7 +111,25 @@ func _hero_apex_cam_pos(arc_y: float) -> Vector3:
 	return Vector3(-0.65 * _sweep_dir, arc_y + close_dist * 0.36, close_dist * 0.86)
 
 
-func _input(event: InputEvent) -> void:
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_MOUSE_EXIT:
+		_cancel_hold()
+
+
+func _cancel_hold() -> void:
+	_pointer_down = false
+	_active_touch_id = -1
+	_swipe_boost = 0.0
+	_swipe_switched = false
+	if _hold_active:
+		_hold_active = false
+		if _state == State.CHARGING:
+			_state = State.IDLE
+			_charge = 0.0
+			_show_hint()
+
+
+func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var te := event as InputEventScreenTouch
 		if te.pressed and _active_touch_id == -1:
@@ -151,17 +171,24 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if _pointer_down and not _swipe_switched:
-			_try_horizontal_swipe(mm.position)
+			if _try_horizontal_swipe(mm.position):
+				return
+			var upward_px := maxf(0.0, _touch_start_pos.y - mm.position.y)
+			_swipe_boost = clampf(upward_px / 220.0, 0.0, 0.55)
 		return
 
 	if event.is_action_pressed("ui_left"):
+		if _state == State.CHARGING:
+			return
 		_cycle_coin_design(-1)
 		return
 	if event.is_action_pressed("ui_right"):
+		if _state == State.CHARGING:
+			return
 		_cycle_coin_design(1)
 		return
 
-	if event.is_action_pressed("toss"):
+	if event.is_action_pressed("toss") and not event.is_echo():
 		_swipe_boost = 0.0
 		_begin_charge()
 	elif event.is_action_released("toss"):
@@ -186,7 +213,7 @@ func _try_horizontal_swipe(current_pos: Vector2) -> bool:
 
 
 func _cycle_coin_design(step: int) -> void:
-	if _state == State.FLIPPING or _state == State.SETTLING or _switching_design:
+	if _state == State.FLIPPING or _state == State.SETTLING or _state == State.CHARGING or _switching_design:
 		return
 	if CoinCatalog.count() <= 1:
 		return
@@ -209,6 +236,9 @@ func _cycle_coin_design(step: int) -> void:
 	tw.tween_property(coin_pivot, "position:x", 0.0, 0.22)
 	tw.tween_callback(func() -> void:
 		_switching_design = false
+		# Restore the hint once the switch settles back to IDLE.
+		if _state == State.IDLE:
+			_show_hint()
 	)
 
 
@@ -218,33 +248,17 @@ func _apply_coin_design(index: int, announce: bool) -> void:
 		return
 	var current_yaw := _get_key_yaw()
 
-	if _custom_coin_node:
-		_custom_coin_node.queue_free()
-		_custom_coin_node = null
-
-	if design.get("type", "procedural") == "scene":
-		var scene_path: String = design.get("scene_path", "")
-		var packed := load(scene_path) as PackedScene
-		if packed:
-			_custom_coin_node = packed.instantiate() as Node3D
-			coin_pivot.add_child(_custom_coin_node)
-			coin_mesh.visible = false
-			_coin_mats = []
-		else:
-			push_warning("Coin scene not found: %s" % scene_path)
-			coin_mesh.visible = true
-			_coin_mats = CoinFactory.build_coin(coin_mesh)
-	else:
-		coin_mesh.visible = true
-		_coin_mats = CoinFactory.build_coin(coin_mesh, design)
-		_set_key_yaw(current_yaw)
+	# All designs are procedural (see CoinCatalog); there is no scene path.
+	coin_mesh.visible = true
+	_coin_mats = CoinFactory.build_coin(coin_mesh, design)
+	_set_key_yaw(current_yaw)
 
 	if announce:
 		_show_banner(str(design.get("name", "")))
 
 
 func _begin_charge() -> void:
-	if _state == State.FLIPPING or _state == State.SETTLING or _switching_design:
+	if _state == State.FLIPPING or _state == State.SETTLING or _state == State.CHARGING or _switching_design:
 		return
 	_hold_active = true
 	_state = State.CHARGING
@@ -269,7 +283,8 @@ func _launch_flip(power: float) -> void:
 	_flip_duration = lerpf(MIN_FLIP_DURATION, MAX_FLIP_DURATION, power)
 	_peak_height = lerpf(2.3, 2.9, power)
 	_wobble_z_amp = lerpf(0.28, 0.38, power)
-	_sweep_dir = 1.0
+	_sweep_dir = 1.0 if randi() % 2 == 0 else -1.0
+	_launch_fov = camera.fov
 	_landed_sound_played = false
 
 	_target_is_heads = randi() % 2 == 0
@@ -301,7 +316,6 @@ func _process(delta: float) -> void:
 
 
 func _process_idle(delta: float) -> void:
-	_idle_time += delta
 	var rest_x := REST_TILT_X if _is_heads else (PI + REST_TILT_X)
 	if not _switching_design:
 		coin_pivot.position = coin_pivot.position.lerp(Vector3.ZERO, delta * 12.0)
@@ -348,7 +362,8 @@ func _process_flipping(delta: float) -> void:
 	var sw := pow(sin(u * PI), 1.15)
 	var cam_pos := _top_down_cam_pos().lerp(_hero_apex_cam_pos(arc_y), sw)
 	var cam_look := Vector3(0.0, arc_y * sw, 0.0)
-	var flip_fov := lerpf(38.0, 35.5, sw)
+	var base_fov := lerpf(_launch_fov, 38.0, minf(u * 2.5, 1.0))
+	var flip_fov := lerpf(base_fov, 35.5, sw)
 	_set_camera_direct(cam_pos, cam_look, flip_fov)
 
 	_set_key_yaw(lerpf(0.98, 0.38, u))
@@ -384,6 +399,7 @@ func _process_settling(delta: float) -> void:
 	if u >= 1.0:
 		_state = State.IDLE
 		_show_result()
+		_show_hint()
 
 
 func _set_camera_direct(pos: Vector3, look: Vector3, fov_val: float) -> void:
@@ -416,11 +432,21 @@ func _show_banner(text: String) -> void:
 
 
 func _hide_result_and_hint() -> void:
-	var tw := create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(result_label, "modulate:a", 0.0, 0.12)
-	if hint_label.modulate.a > 0.01:
-		tw.tween_property(hint_label, "modulate:a", 0.0, 0.18)
+	# Reuse the tracked tween so rapid charge/release cycles never leave
+	# competing, untracked tweens fighting over the same alpha properties.
+	if _label_tween and _label_tween.is_valid():
+		_label_tween.kill()
+	_label_tween = create_tween()
+	_label_tween.set_parallel(true)
+	_label_tween.tween_property(result_label, "modulate:a", 0.0, 0.12)
+	_label_tween.tween_property(hint_label, "modulate:a", 0.0, 0.18)
+
+
+func _show_hint() -> void:
+	if _label_tween and _label_tween.is_valid():
+		_label_tween.kill()
+	_label_tween = create_tween()
+	_label_tween.tween_property(hint_label, "modulate:a", 0.42, 0.25)
 
 
 func _set_glint(val: float, rot: float) -> void:

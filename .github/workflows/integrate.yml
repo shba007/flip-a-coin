@@ -46,6 +46,8 @@ jobs:
           "${SDKMANAGER}" --sdk_root="${ANDROID_SDK}" "platform-tools" "build-tools;35.0.0"
 
           mkdir -p ~/.config/godot
+          # CI-only throwaway key for sanity exports. Release builds (deploy.yml)
+          # require real signing secrets and never use this key.
           keytool -genkey -v -keystore /tmp/flip-a-coin-release.keystore \
             -storepass flipacoin_release -alias flipacoin -keypass flipacoin_release \
             -keyalg RSA -keysize 2048 -validity 10000 \
@@ -69,19 +71,14 @@ jobs:
           relative_project_path: ./
           presets_to_export: "Web,Windows Desktop,Linux,Android"
 
-      # - name: ✅ Test Code
-      #   run: bun run test
-
-      # - name: 🧹 Lint Code
-      #   run: bun run lint || echo "Linting failed, but continuing"
-
-      # - name: 🧼 Format Code
-      #   run: bun run format
-
-      - name: 🤖 AutoFix Code
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: 'chore: apply code fixes [skip ci]'
+      - name: ✅ Syntax check (headless)
+        run: |
+          GODOT_BIN=$(find "$HOME/.local/share/godot/godot_executable" -type f -name "Godot*" | head -n 1)
+          if [ -n "${GODOT_BIN}" ]; then
+            "${GODOT_BIN}" --headless --check-only --path .
+          else
+            echo "::warning::Godot binary not found; skipping headless syntax check."
+          fi
 
       - name: 🏷️ Bump Version
         id: bump_version
@@ -90,8 +87,8 @@ jobs:
           bunx changelogen@latest --bump
           CHLOG=$(cat CHANGELOG.md)
           echo -e "CHANGELOG_CONTENT<<EOF\n${CHLOG}\nEOF" >> $GITHUB_ENV
-          git reset --hard
-          bunx changelogen@latest --bump
+          # Single bump above updates package.json + CHANGELOG.md; keep the
+          # working tree so create-pull-request picks up the bumped files.
 
       - name: 🔀 Create or Update Pull Request
         uses: peter-evans/create-pull-request@v7
