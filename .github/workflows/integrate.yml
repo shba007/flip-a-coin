@@ -52,6 +52,12 @@ jobs:
             -storepass flipacoin_release -alias flipacoin -keypass flipacoin_release \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=FlipACoin,O=shba007,C=US"
+          sed -i 's|^keystore/debug=.*|keystore/debug="/tmp/flip-a-coin-release.keystore"|g' export_presets.cfg
+          sed -i 's|^keystore/debug_user=.*|keystore/debug_user="flipacoin"|g' export_presets.cfg
+          sed -i 's|^keystore/debug_password=.*|keystore/debug_password="flipacoin_release"|g' export_presets.cfg
+          sed -i 's|^keystore/release=.*|keystore/release="/tmp/flip-a-coin-release.keystore"|g' export_presets.cfg
+          sed -i 's|^keystore/release_user=.*|keystore/release_user="flipacoin"|g' export_presets.cfg
+          sed -i 's|^keystore/release_password=.*|keystore/release_password="flipacoin_release"|g' export_presets.cfg
           cat <<EOF > ~/.config/godot/editor_settings-4.tres
           [gd_resource type="EditorSettings" format=3]
 
@@ -83,6 +89,8 @@ jobs:
       - name: 🏷️ Bump Version
         id: bump_version
         run: |
+          # Restore export_presets.cfg so CI-only keystore paths are never committed to the release PR.
+          git checkout -- export_presets.cfg
           rm -f CHANGELOG.md
           bunx changelogen@latest --bump
           CHLOG=$(cat CHANGELOG.md)
